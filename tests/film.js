@@ -178,10 +178,12 @@ function explore(t) {
   if(t<outFrom||t>=backTo) jaw(t);
   else if(t<outTo) travel(molar,t,outFrom,outTo,false);
   else if(t>=backFrom) travel(adult,t,backFrom,backTo,true);
+  else if(t<swap) solo(molar,close(molar,t));
   else {
-    const change=smooth(t,swap-.12,swap+.12);
-    layer(1-change,()=>solo(molar,close(molar,t)));
-    layer(change,()=>solo(adult,close(adult,t)));
+    // Match Explore’s quick fade-in on a map selection. Each frame shows
+    // only the tooth named on the map, even when the film is paused.
+    const u=Math.min(1,(t-swap)/.19);
+    layer(1-.58*(1-u)**2,()=>solo(adult,close(adult,t)));
   }
   layer(smooth(t,13.9,14.28)-smooth(t,17.93,18.25),()=>locator(t));
 }
