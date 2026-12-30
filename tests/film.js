@@ -87,7 +87,7 @@ function canine(t) {
 }
 // Explore uses the permanent arch so the canine that just grew in is
 // still there when we return it to the lower right quadrant.
-const outFrom=13.35, outTo=14.3, swap=16.36, backFrom=17.86, backTo=18.82;
+const outFrom=13.35, outTo=14.3, pickFrom=15.90, pickTo=16.98, backFrom=17.86, backTo=18.82;
 const nearX=-178;
 const pose=(scale,pitch,yaw,roll,x=0,y=0,order='XYZ')=>({
   scale, x, y, rotation:new T.Quaternion().setFromEuler(new T.Euler(pitch,yaw,roll,order))
@@ -98,24 +98,16 @@ function wide(t) {
 }
 function close(subject,t) {
   if (subject===adult) {
-    const turn=smooth(t,swap-.25,backFrom);
+    const turn=smooth(t,16.11,backFrom);
     return pose(727/adult.box.size.y,.27-.13*turn,-.69+1.14*turn,-.09+.15*turn,nearX);
   }
+  // Frame the roll with a continuous camera path. Following the projected
+  // outline would jerk the camera as the last root slips behind the crown.
   const u=smooth(t,outTo,15.95);
   const {x,y,z}=molar.box.size;
-  const scale=718/Math.hypot(y,z*.7);
-  const shot=pose(T.MathUtils.lerp(scale,574/Math.max(x,z),u),
-    .19+1.36*u,.13+.81*smooth(t,outTo,swap+.45),-.05+.11*u,nearX);
-  // Frame the actual rotated outline. The crown and roots have very different
-  // centres in projection as the chewing surface turns towards the camera.
-  pivot.quaternion.copy(shot.rotation);
-  pivot.updateMatrixWorld();
-  const box=new T.Box3().setFromObject(subject.group,true);
-  const size=box.getSize(new T.Vector3()), center=box.getCenter(new T.Vector3());
-  shot.scale=Math.min(shot.scale,740/size.y,595/size.x);
-  shot.x-=center.x*shot.scale;
-  shot.y+=center.y*shot.scale;
-  return shot;
+  const scale=T.MathUtils.lerp(718/Math.hypot(y,z*.7),555/Math.max(x,z),smooth(t,14.43,15.95));
+  const dy=10+44*smooth(t,outTo,15.29)-70*smooth(t,15.29,15.98);
+  return pose(scale,.19+1.36*u,.13+.81*smooth(t,outTo,16.81),-.05+.11*u,nearX-14+32*u,dy);
 }
 function solo(subject,shot) {
   for (const child of pivot.children) child.visible=child===subject.group;
@@ -160,31 +152,62 @@ function jaw(t) {
   ring(cx+p.x*cx,cy-p.y*stageH/2,before?46:34,before?(t-12.64)/.71:(t-backTo)/.77);
   glow.value=0;
 }
-function locator(t) {
-  const x=851,y=714,w=352,h=1.12*w;
-  const active=t<swap?'19':'27';
-  const map=maps[active];
-  ctx.drawImage(map.image,x-w/2,y-h/2,w,h);
-  ctx.font='62px Georgia, serif';
-  ctx.fillStyle='#ffe0a7';
-  ctx.fillText(active,x,y+20);
-  ctx.font='500 35px "Helvetica Neue", Arial, sans-serif';
-  ctx.fillStyle=ivory;
-  ctx.fillText(active==='19'?'First molar':'Canine',x,971);
-  const [u,v]=map.point('27');
-  ring(x+(u-.5)*w,y+(v-.5)*h,28,(t-16.02)/.72);
+const mapX=851, mapY=714, mapW=352, mapH=mapW*1.12;
+const [u27,v27]=maps['27'].point('27');
+const pickX=mapX+(u27-.5)*mapW, pickY=mapY+(v27-.5)*mapH;
+
+// Both models keep rotating as the molar recedes and the new selection
+// lifts from its own map position. Their silhouettes stay separate.
+function selectCanine(t) {
+  const p=smooth(t,pickFrom,pickTo);
+  const left=close(molar,t);
+  const shrink=1-.71*p;
+  left.scale*=shrink;
+  left.x=nearX+(left.x-nearX)*shrink-235*p;
+  left.y=left.y*shrink-60*p;
+  layer(1-smooth(p,.25,.97),()=>solo(molar,left));
+
+  const right=close(adult,t);
+  const arc=(1-p)*(1-.34*p);
+  right.x+=(pickX-cx-nearX)*arc;
+  right.y+=(pickY-cy)*(1-p)**2;
+  right.scale*=.07+.93*p;
+  layer(smooth(p,0,.27),()=>solo(adult,right));
 }
+function locator(t) {
+  const change=smooth(t,pickFrom+.06,pickFrom+.46);
+  // Mix only the selection paint. Static parts of the miniature stay opaque.
+  const map=change===0 ? maps['19'].image : maps['27'].image;
+  if(change>0 && change<1) {
+    paint.clearRect(0,0,blend.width,blend.height);
+    paint.globalAlpha=1-change;
+    paint.drawImage(maps['19'].image,0,0);
+    paint.globalAlpha=change;
+    paint.drawImage(maps['27'].image,0,0);
+  }
+  ctx.drawImage(change>0 && change<1 ? blend : map,mapX-mapW/2,mapY-mapH/2,mapW,mapH);
+  for (const [id,name,opacity] of [['19','First molar',1-smooth(t,16.05,16.34)],['27','Canine',smooth(t,16.34,16.63)]]) {
+    layer(opacity,()=>{
+      ctx.font='62px Georgia, serif';
+      ctx.fillStyle='#ffe0a7';
+      ctx.fillText(id,mapX,mapY+20);
+      ctx.font='500 35px "Helvetica Neue", Arial, sans-serif';
+      ctx.fillStyle=ivory;
+      ctx.fillText(name,mapX,971);
+    });
+  }
+  ring(pickX,pickY,28,(t-pickFrom+.22)/.74);
+}
+const blend=maps['19'].image.cloneNode();
+const paint=blend.getContext('2d');
+paint.globalCompositeOperation='lighter';
 function explore(t) {
   if(t<outFrom||t>=backTo) jaw(t);
   else if(t<outTo) travel(molar,t,outFrom,outTo,false);
   else if(t>=backFrom) travel(adult,t,backFrom,backTo,true);
-  else if(t<swap) solo(molar,close(molar,t));
-  else {
-    // Match Explore’s quick fade-in on a map selection. Each frame shows
-    // only the tooth named on the map, even when the film is paused.
-    const u=Math.min(1,(t-swap)/.19);
-    layer(1-.58*(1-u)**2,()=>solo(adult,close(adult,t)));
-  }
+  else if(t<pickFrom) solo(molar,close(molar,t));
+  else if(t<pickTo) selectCanine(t);
+  else solo(adult,close(adult,t));
   layer(smooth(t,13.9,14.28)-smooth(t,17.93,18.25),()=>locator(t));
 }
 function title(first,second,offset) {

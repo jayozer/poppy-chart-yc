@@ -5,8 +5,8 @@ const path = require('node:path');
 const {serve, LAUNCH} = require('./smoke.cjs');
 const {chromium} = require(process.env.POPPY_TEST_PLAYWRIGHT || 'playwright');
 const fps = 30;
-const samples = [3.2, 7.3, 11.45, 12.4, 13, 13.58, 13.85, 14.17, 14.32, 14.87,
-  15.33, 15.95, 16.29, 16.52, 17.35, 17.84, 18.16, 18.6, 19.13, 19.96];
+const samples = [3.2, 11.45, 13, 14.3, 14.87, 15.3, 15.53, 15.6, 15.75, 15.9,
+  16.08, 16.2, 16.33, 16.43, 16.55, 16.7, 16.98, 17.84, 18.6, 19.96];
 
 async function main() {
   const output = process.env.POPPY_EVIDENCE;
