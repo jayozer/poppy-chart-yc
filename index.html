@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#081a21">
+  <title>Beneath the Gumline · Poppy Practice</title>
+  <meta name="description" content="Where does a grown-up tooth wait? Slide through the gumline, follow a pair of canines and turn 48 individually sculpted teeth. An interactive 3D dental exhibit.">
+  <meta property="og:title" content="Beneath the Gumline">
+  <meta property="og:description" content="Two generations of teeth in one small smile. Explore an interactive 3D exhibit by Poppy Practice.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body data-view="pair">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.8Q6 2.4 8.1 3.6l13 7.3q1.9 1.1 0 2.2L8.1 20.4Q6 21.6 6 19.2Z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M7 5v14m10-14v14"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="collapse" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6m-6 0a9 9 0 1 1 1.6 7"/></symbol>
+    <symbol id="root" viewBox="0 0 24 24"><path d="M12 4c3 0 6-3 8 1s-1.4 7-2 10-1.4 6-2.7 6-1.4-8-3.3-8-2 8-3.3 8S6.6 18 6 15 2 9 4 5s5-1 8-1Z"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5Zm0 4 10 5 10-5M2 16l10 5 10-5"/></symbol>
+    <symbol id="arc" viewBox="0 0 24 24"><path d="M3 17C3 8 7 3 12 3s9 5 9 14c0 4-5 4-5 1 0-6-1-9-4-9s-4 3-4 9c0 3-5 3-5-1ZM3 14h5m8 0h5M12 3v6"/></symbol>
+  </svg>
+  <header>
+    <button id="home" aria-label="Poppy Practice, reset exhibit"><img src="./favicon.svg" width="37" height="37" alt="">poppy<span>Practice</span></button>
+    <nav aria-label="Views">
+      <button id="pair" aria-pressed="true"><svg><use href="#layers"/></svg>Reveal</button>
+      <button id="whole" aria-pressed="false"><svg><use href="#arc"/></svg>Whole mouth</button>
+      <button id="focus" aria-pressed="false"><svg><use href="#root"/></svg>Tooth lab</button>
+    </nav>
+    <div class="utils">
+      <button class="circle" id="about" title="About this exhibit" aria-label="About this exhibit"><svg><circle cx="12" cy="12" r="9"/><path d="M11 11h1v5m-1 0h2m-1-8v-.3"/></svg></button>
+      <button class="circle" id="fullscreen" title="Enter full screen" aria-label="Enter full screen"><svg><use href="#expand"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="copy">
+      <div class="intro">
+        <div id="kicker">The hidden smile</div>
+        <h1 id="title">Beneath<br><em>the Gumline</em></h1>
+        <p id="description">A permanent tooth is already taking shape beneath a baby tooth. Drag to see how the two fit together.</p>
+      </div>
+      <button id="tour"><svg><use href="#play"/></svg><span>Play tour</span><small>0:20</small></button>
+    </section>
+    <section class="viewer" aria-label="Interactive anatomy">
+      <div class="field">
+        <canvas id="stage" role="img" aria-label="A 3D cutaway of five lower teeth"></canvas>
+        <div id="loading" role="status">Shaping the enamel…</div>
+        <div id="pins" hidden>
+          <svg id="leaders" width="100%" height="100%" aria-hidden="true">
+            <g><path/><circle r="8"/><circle r="3"/></g>
+            <g><path/><circle r="8"/><circle r="3"/></g>
+          </svg>
+          <button id="baby">Baby tooth <svg><use href="#arrow"/></svg></button>
+          <button id="adult">Permanent tooth <svg><use href="#arrow"/></svg></button>
+        </div>
+        <div id="tip" hidden></div>
+      </div>
+      <div class="tools">
+        <div id="lens" class="bar">
+          <button id="surface">Surface</button>
+          <div class="track">
+            <input type="range" id="reveal" min="0" max="100" value="46" aria-label="Reveal the permanent teeth beneath the gum">
+          </div>
+          <button id="beneath">Beneath</button>
+        </div>
+        <div class="bar" id="ages" hidden>
+          <button data-phase="primary" aria-pressed="false">Baby</button>
+          <button data-phase="mixed" aria-pressed="true">Mixed</button>
+          <button data-phase="permanent" aria-pressed="false">Permanent</button>
+        </div>
+        <div class="bar" id="spin" hidden>
+          <button id="prev" class="circle" aria-label="Previous tooth"><svg><use href="#arrow"/></svg></button>
+          <select id="teeth" aria-label="Choose a tooth"></select>
+          <button id="next" class="circle" aria-label="Next tooth"><svg><use href="#arrow"/></svg></button>
+        </div>
+        <button class="circle" id="resetView" aria-label="Reset view" title="Reset view"><svg><use href="#reset"/></svg></button>
+      </div>
+    </section>
+    <div id="status" role="status" class="sr"></div>
+  </main>
+  <footer><span>Illustrative anatomy <i></i> Fictional example</span><span id="gesture">Drag to reveal</span></footer>
+  <dialog id="info" aria-labelledby="aboutTitle">
+    <form method="dialog"><button class="circle" aria-label="Close"><svg><path d="M6 6l12 12M6 18 18 6"/></svg></button></form>
+    <h2 id="aboutTitle">About the exhibit</h2>
+    <p>This is an illustration of two generations of teeth. A child’s own timing and anatomy will vary. Spacing, root lengths and the window through the gum are simplified for visibility.</p>
+    <p>Drag across the model or move the slider. Choose a tooth to turn it in the lab. Use the arrow keys to rotate and Escape to return. Switch between three example mouths to compare them.</p>
+    <p>Made by Poppy Practice with Three.js and GPT-6.3 Astra. All shapes are generated from code. No scans or patient records are used.</p>
+    <a href="https://github.com/jayozer/poppy-chart-yc" target="_blank" rel="noopener noreferrer">Explore the source ↗</a>
+  </dialog>
+  <noscript>Enable JavaScript to explore the 3D exhibit.</noscript>
+  <script type="module" src="./src/exhibit.js"></script>
+</body>
+</html>
