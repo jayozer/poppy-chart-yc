@@ -330,6 +330,12 @@ async function tourChapters(visitor){
     await page.goto(new URL('?t='+time,page.url()).href);
     await page.waitForSelector('body[data-ready=true]');
     await visitor.expect({view});
+    if (view==='grow') {
+      assert.equal(await page.locator('#age').inputValue(),'50');
+      assert.match(await page.locator('#description').innerText(),/loosens and falls out/);
+      await visitor.reachable('#baby');
+      await visitor.reachable('#adult');
+    }
     await visitor.shot('desktop-'+name);
   }
   await visitor.expect({view:'focus',tooth:'19'});
