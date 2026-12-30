@@ -46,7 +46,7 @@ varying vec2 vProximity;
 
 uniform float scaleY, aperture, hover, mainTooth;
 uniform vec2 center;
-uniform float reveal, visibility, emergence;
+uniform float reveal, visibility, emergence, archOpacity;
 uniform vec4 surround;
 float sat(float f) { return clamp(f, 0.0, 1.0); }
 uniform mat3 normalMatrix;
@@ -242,6 +242,7 @@ void main() {
   rgb += vec3(.68,.4,.13)*hover*(.1+1.3*rim);
   gl_FragColor = vec4(rolloff(rgb),visibility);
   #include <colorspace_fragment>
+  gl_FragColor *= archOpacity;
 }
 `;
 
@@ -327,6 +328,7 @@ void main() {
   #endif
   gl_FragColor = vec4(rolloff(rgb),opacity);
   #include <colorspace_fragment>
+  gl_FragColor *= archOpacity;
 }`;
 
 const rootVertex = `
@@ -384,7 +386,7 @@ export function material(shared,height,type) {
     defines:tissue ? (type==='window'?{WINDOW:1}:{}) :
       (type==='successor'?{CROWN:1,DEVELOPING:1}:{CROWN:1}),
     vertexShader:surfaceVertex,fragmentShader:tissue?gingiva:enamel,
-    uniforms:{...shared,visibility:{value:1},scaleY:{value:height},surround:{value:new T.Vector4()},
+    uniforms:{archOpacity:{value:1},...shared,visibility:{value:1},scaleY:{value:height},surround:{value:new T.Vector4()},
       hover:{value:0},mainTooth:{value:0}}
   });
 }

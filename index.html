@@ -13,6 +13,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./src/poppy-icon.png" type="image/png">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./src/tooth-map.css">
 </head>
 <body data-view="pair">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -35,8 +36,7 @@
     <nav aria-label="Views">
       <button id="pair" aria-pressed="true"><svg><use href="#layers"/></svg>Reveal</button>
       <button id="grow" aria-pressed="false"><svg><use href="#growth"/></svg>Growth</button>
-      <button id="whole" aria-pressed="false"><svg><use href="#arc"/></svg>Whole mouth</button>
-      <button id="focus" aria-pressed="false"><svg><use href="#root"/></svg>Tooth lab</button>
+      <button id="whole" aria-pressed="false"><svg><use href="#arc"/></svg>Explore</button>
     </nav>
     <div class="utils">
       <button id="music" aria-label="Music" aria-pressed="false" data-state="off">
@@ -69,6 +69,14 @@
           <button id="baby">Baby tooth <svg><use href="#arrow"/></svg></button>
           <button id="adult">Permanent tooth <svg><use href="#arrow"/></svg></button>
         </div>
+        <div id="jawKeys" hidden role="toolbar" aria-label="Choose a tooth with the arrow keys"></div>
+        <div id="navigator" hidden>
+          <div id="locator">
+            <div id="map" role="toolbar" aria-label="Tooth map"></div>
+            <span id="mapId" aria-hidden="true"></span>
+          </div>
+          <button id="mapToggle" aria-label="Enlarge tooth map" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#expand"/></svg>Tooth map</button>
+        </div>
         <button id="crownView" hidden aria-pressed="false">View crown</button>
         <div id="tip" hidden></div>
       </div>
@@ -94,7 +102,7 @@
         </div>
         <div class="bar" id="spin" hidden>
           <button id="prev" class="circle" aria-label="Previous tooth"><svg><use href="#arrow"/></svg></button>
-          <select id="teeth" aria-label="Choose a tooth"></select>
+          <button id="back"><svg aria-hidden="true"><use href="#arc"/></svg>Full mouth</button>
           <button id="next" class="circle" aria-label="Next tooth"><svg><use href="#arrow"/></svg></button>
         </div>
         <button class="circle" id="resetView" aria-label="Reset view" title="Reset view"><svg><use href="#reset"/></svg></button>
@@ -103,12 +111,18 @@
     </section>
     <div id="status" role="status" class="sr"></div>
   </main>
+  <dialog id="picker" aria-labelledby="pickerTitle">
+    <form method="dialog"><button class="circle" aria-label="Close tooth map"><svg><path d="M6 6l12 12M6 18 18 6"/></svg></button></form>
+    <h2 id="pickerTitle">Choose a tooth</h2>
+    <div id="mapHolder"></div>
+    <p id="mapName"></p>
+  </dialog>
   <dialog id="info" aria-labelledby="aboutTitle" aria-describedby="scope">
     <form method="dialog"><button class="circle" aria-label="Close" autofocus><svg><path d="M6 6l12 12M6 18 18 6"/></svg></button></form>
     <h2 id="aboutTitle">About the exhibit</h2>
     <p id="scope">This 3D illustration shows a fictional example. Every child’s teeth develop at their own pace. We simplified the spacing, gums and root lengths so you can see how one tooth replaces another.</p>
     <h3>Exploring the model</h3>
-    <p>Drag the slider to follow the canine over time. Select a tooth to turn it in the lab and see its full root. Use the arrow keys to rotate and Escape to return.</p>
+    <p>Drag the slider to follow the canine over time. In Explore, pick a tooth to see its roots. Use the tooth map to switch teeth or choose Full mouth to return. With the keyboard, tab to a tooth, use the arrows to move and press Enter to inspect. Escape takes you back.</p>
     <h3>Music</h3>
     <p>Choose Music to hear <em>Room to Grow</em> as you explore. The tour plays the first 20 seconds.</p>
     <h3>Credits</h3>

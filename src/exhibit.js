@@ -1,7 +1,9 @@
 import * as T from '../vendor/three.module.min.js';
-import {bounds,dispose,mouth,pair,rows,sequence,specimen,tooth} from './model.js';
+import {bounds,dispose,mouth,pair,rows,specimen,tooth} from './model.js';
 import {newOptics} from './optics.js';
 import {createScore} from './music.js';
+import {selectors,order} from './selector.js';
+import {lift} from './lift.js';
 import {growthAt} from './timeline.js';
 
 const $ = id => document.getElementById(id);
@@ -72,6 +74,7 @@ function crownText(on){
 }
 function crown(){
   if(view!=='focus')return;
+  finishLift();
   const facing=$('crownView').getAttribute('aria-pressed')!=='true';
   const to = facing ? [tooth(choice).arch==='U'?-Math.PI/2:Math.PI/2,0,1.32] :
     [tooth(choice).arch==='U'?-.22:.22,.44,1];
@@ -84,6 +87,7 @@ function crown(){
   renderSoon();
 }
 function resetPose(){
+  finishLift();
   rotating=null;
   crownText(false);
   pitch=0;yaw=0;zoom=1;
@@ -115,7 +119,7 @@ function updateCopy(){
       permanent:['Permanent','teeth','These arches show the permanent teeth through the second molars. Select a tooth to turn it in the light.']
     };
     text(rows[phase].join(' ').split(' ').length+' teeth shown',...words[phase],'Select a tooth to inspect');
-    canvas.setAttribute('aria-label',phase+' dentition. Upper arch above lower arch. Use Tooth lab to select individual teeth.');
+    canvas.setAttribute('aria-label',phase+' dentition. Upper arch above lower arch. Tab to a tooth, use the arrow keys to choose, and press Enter to inspect.');
   } else {
     const t=tooth(choice);
     const desc={
@@ -125,13 +129,45 @@ function updateCopy(){
       molar:'Tilt the chewing surface towards you. The ridges and grooves between its cusps form a pattern of their own.'
     };
     const name=t.name.split(' ').slice(2).join(' ');
-    text(direction(t)+'  ·  '+choice,t.primary?'Baby':'Permanent', name,desc[t.kind],matchMedia('(pointer: coarse)').matches ? 'Drag to rotate' : 'Drag to rotate · Scroll to zoom');
+    text(direction(t)+'  ·  '+choice,t.primary?'Baby':'Permanent', name,desc[t.kind],matchMedia('(pointer: coarse)').matches ? 'Drag to rotate · Pinch to zoom' : 'Drag to rotate · Scroll to zoom');
     canvas.setAttribute('aria-label',t.name+' '+choice+'. Arrow keys rotate, plus and minus zoom.');
   }
 }
+const selector=selectors(choose,preview,clearHover);
+let flight, mouthPose, restoreKey=false;
+function finishLift(){
+  if(!flight) return;
+  flight.restore();
+  flight=null;
+  delete body.dataset.moving;
+  pivot.add(target.group);
+  renderSoon();
+}
+function choose(id,keyboard=false){
+  cancelTour();
+  show('focus',id);
+  if(keyboard) canvas.focus({preventScroll:true});
+}
+function back(keyboard=false) {
+  if(view!=='focus')return;
+  show('mouth');
+  restoreKey=keyboard;
+}
 function show(mode,id=choice) {
-  if(view!=='focus' && mode==='focus') returnTo=view;
+  finishLift();
+  const from=view, previous=target;
+  const opening=from==='mouth'&&mode==='focus';
+  const closing=from==='focus'&&mode==='mouth';
+  const travel=(opening||closing)&&!reduced();
+  const before=travel?framing():null;
+  const compare=from==='focus'&&mode==='focus'&&$('crownView').ariaPressed==='true';
+  if(opening) mouthPose={pitch,yaw,phase};
+  else if(!closing) mouthPose=from==='focus'&&mode==='focus'?mouthPose:null;
+  if(from!=='focus'&&mode==='focus') returnTo=from;
+  if(mode==='focus'&&!order(phase).includes(id)) phase=tooth(id).primary?'primary':'permanent';
+  restoreKey=false;
   clearHover();
+  drag=null;
   view=mode;
   choice=id;
   const key=mode==='mouth'?phase:isSection()?'pair':mode;
@@ -140,14 +176,14 @@ function show(mode,id=choice) {
     saved.delete(key);
   }
   if (!saved.has(key)) {
-    const subject=mode==='pair'?pair(optics):mode==='mouth'?mouth(optics,phase):specimen(id,optics);
+    const subject=isSection()?pair(optics):mode==='mouth'?mouth(optics,phase):specimen(id,optics);
     subject.box=bounds(subject);
     saved.set(key,subject);
   }
   target=saved.get(key);
-  if (body.dataset.ready && view!=='grow' && !reduced()) {
-    canvas.animate([{opacity:.18},{opacity:1}],{duration:230,easing:'ease-out'});
-    document.querySelector('.intro').animate([{opacity:.35},{opacity:1}],{duration:240});
+  if (body.dataset.ready && view!=='grow') {
+    if(!travel) canvas.animate([{opacity:.42},{opacity:1}],{duration:reduced()?100:190,easing:'ease-out'});
+    document.querySelector('.intro').animate([{opacity:.35},{opacity:1}],{duration:reduced()?95:190});
   }
   if(isSection()){
     target.grow(0);
@@ -159,50 +195,74 @@ function show(mode,id=choice) {
   target.group.position.copy(target.box.center).negate();
   body.dataset.view=view;
   body.dataset.tooth=view==='focus'?choice:'';
-  $('teeth').value=id;
-  for (const [name,button,tools] of [['pair','pair','lens'],['grow','grow','timeline'],['mouth','whole','ages'],['focus','focus','spin']]) {
-    $(button).setAttribute('aria-pressed',String(view===name));
+  for(const [name,tools] of [['pair','lens'],['grow','timeline'],['mouth','ages'],['focus','spin']])
     $(tools).hidden=view!==name;
-  }
+  $('pair').ariaPressed=String(view==='pair');
+  $('grow').ariaPressed=String(view==='grow');
+  $('whole').ariaPressed=String(!isSection());
   for(const btn of $('ages').children) btn.setAttribute('aria-pressed',String(btn.dataset.phase===phase));
   $('resetView').hidden=isSection();
   $('crownView').hidden=view!=='focus';
   canvas.tabIndex=isSection()?-1:0;
   canvas.style.cursor=isSection()?'ew-resize':view==='mouth'?'default':'grab';
+  selector.show(view,phase,id);
   updateCopy();
   resetPose();
+  if(closing&&mouthPose?.phase===phase) ({pitch,yaw}=mouthPose);
+  if(compare) {
+    pitch=tooth(id).arch==='U'?-Math.PI/2:Math.PI/2;
+    yaw=0;zoom=1.32;
+    crownText(true);
+  }
   resize();
+  if(travel) {
+    const after=framing();
+    const path=opening?lift(previous,target,before,after):lift(target,previous,after,before);
+    flight={...path,opening,start:performance.now()};
+    body.dataset.moving=opening?'out':'in';
+  }
 }
 function resize() {
   if (!renderer||!target) return;
   const w=canvas.clientWidth, h=canvas.clientHeight;
   if (!w||!h) return;
   if (stageW!==w || stageH!==h) {
+    finishLift();
     stageW=w;stageH=h;
     renderer.setPixelRatio(Math.min(devicePixelRatio||1,2,Math.sqrt(2600000/(w*h))));
     renderer.setSize(w,h,false);
   }
   renderSoon();
 }
-function fit(){
+function framing(){
   const {x,y,z}=target.box.size;
   const phone=stageW<520;
-  let scale;
+  let scale,dx=0,dy=0;
   if (isSection()) scale=Math.min(stageW/(x*(phone?1.08:1.16)),stageH/(y*(phone?1.4:1.33)));
   if (view==='mouth') scale=Math.min(stageW/(x*1.08),stageH/(y*1.09));
   if (view==='focus') {
-    const h=Math.hypot(y,z*.7);
-    // Fit the widest diagonal as the crown rolls into view, including on phones.
-    const across=Math.hypot(x,z)*1.09;
-    const limit=stageW/across;
-    scale=Math.min(limit,stageH/(h*1.16));
-    if (zoom>1 && (playing||rotating||$('crownView').getAttribute('aria-pressed')==='true'))
+    const compact=selector.compact.matches;
+    const margin=compact?0:$('navigator').offsetWidth+24;
+    dx=-margin*.46;
+    dy=compact?18:0;
+    const limit=(stageW-margin)/(Math.hypot(x,z)*1.08);
+    scale=Math.min(limit,(stageH-dy*2)/(Math.hypot(y,z*.7)*1.14));
+    if (zoom>1 && (playing||rotating||$('crownView').ariaPressed==='true'))
       scale=Math.min(scale,limit/zoom);
   }
-  const cw=stageW/(2*scale*zoom),ch=stageH/(2*scale*zoom);
-  Object.assign(camera,{left:-cw,right:cw,top:ch,bottom:-ch});
+  const rotation=new T.Quaternion().setFromEuler(new T.Euler(pitch,yaw,isSection()?-.04:0,view==='focus'?'XYZ':'YXZ'));
+  return {scale:scale*zoom,x:dx,y:dy,rotation};
+}
+function lens({scale,x,y}){
+  camera.left=(-stageW/2-x)/scale;
+  camera.right=(stageW/2-x)/scale;
+  camera.top=(stageH/2+y)/scale;
+  camera.bottom=(-stageH/2+y)/scale;
   camera.updateProjectionMatrix();
-  pivot.rotation.set(pitch,yaw,isSection()?-.04:0,view==='focus'?'XYZ':'YXZ');
+}
+function seat(t) {
+  const p=t.crown.localToWorld(new T.Vector3(0,t.h*.77,0)).project(camera);
+  return [(p.x+1)*stageW/2,(1-p.y)*stageH/2,Math.max(19,.91*t.w*stageW/(camera.right-camera.left))];
 }
 function point(t) {
   const p=t.crown.localToWorld(new T.Vector3(0,t.h*.52,t.d*.47)).project(camera);
@@ -253,9 +313,28 @@ function frame(now) {
   if (!stageW || !stageH || !target) return;
   const light = view==='pair' ? reveal/100 : view==='grow' ? growth/100 : view==='mouth' ? .72 : .96;
   score.reveal(light);
-  fit();
+  if(flight) {
+    const u=clamp((now-flight.start)/680,0,1);
+    if(u===1) finishLift();
+    else {
+      lens(flight.sample(flight.opening?u:1-u));
+      renderer.render(flight.scene,camera);
+      renderSoon();
+      return;
+    }
+  }
+  const shot=framing();
+  lens(shot);
+  pivot.quaternion.copy(shot.rotation);
   renderer.render(scene,camera);
   labels();
+  if(view==='mouth') {
+    selector.place(target.teeth,seat);
+    if(restoreKey) {
+      restoreKey=false;
+      selector.focus(choice);
+    }
+  }
   if (!body.dataset.ready) {
     $('loading').hidden=true;
     body.dataset.ready='true';
@@ -280,30 +359,33 @@ function clearHover(){
   renderSoon();
 }
 function hover(e){
-  if (view!=='mouth'||playing||e.pointerType==='touch') return;
+  if (view!=='mouth'||playing||flight||e.pointerType==='touch') return;
   const id=pick(e.clientX,e.clientY);
-  if (id!==highlight?.id) {
-    clearHover();
-    canvas.style.cursor=id?'pointer':'default';
-    if (id) {
-      highlight=target.teeth.find(t=>t.id===id);
-      highlight.crown.material.uniforms.hover.value=.92;
-      $('tip').textContent=cap(highlight.name)+' · '+id;
-      $('tip').hidden=false;
-      renderSoon();
-    }
+  canvas.style.cursor=id?'pointer':'default';
+  preview(id);
+}
+function preview(id) {
+  if(id!==highlight?.id) clearHover();
+  if(!id||view!=='mouth'||flight) return;
+  if (!highlight) {
+    highlight=target.teeth.find(t=>t.id===id);
+    highlight.crown.material.uniforms.hover.value=.94;
+    $('tip').textContent=cap(highlight.name)+' · '+id;
+    $('tip').hidden=false;
+    renderSoon();
   }
-  if (id) {
-    const rect=canvas.getBoundingClientRect(), w=$('tip').offsetWidth/2+8;
-    $('tip').style.left=clamp(e.clientX-rect.left,w,stageW-w)+'px';
-    $('tip').style.top=clamp(e.clientY-rect.top,56,stageH)+'px';
-  }
+  const [x,y,w]=seat(highlight);
+  const tip=$('tip'), half=tip.offsetWidth/2+6;
+  tip.style.left=clamp(x,half,stageW-half)+'px';
+  tip.style.top=(y-w/2<48?y+w/2+51:y-w/2)+'px';
 }
 function move(value) {
-  show('focus',sequence[(sequence.indexOf(choice)+value+sequence.length)%sequence.length]);
+  const ids=order(phase);
+  choose(ids[(ids.indexOf(choice)+value+ids.length)%ids.length]);
 }
 function rotate(x,y) {
   if(isSection()) return;
+  finishLift();
   rotating=null;
   if(view==='focus') crownText(false);
   const max=view==='mouth'?.26:Math.PI*.53;
@@ -318,13 +400,12 @@ function listen(){
   $('age').oninput=()=>{cancelTour();setGrowth(+$('age').value)};
   $('early').onclick=()=>setGrowth(0);
   $('late').onclick=()=>setGrowth(100);
-  $('whole').onclick=()=>show('mouth');
-  $('focus').onclick=()=>show('focus');
+  $('whole').onclick=e=>view==='focus'?back(e.detail===0):show('mouth');
+  $('back').onclick=e=>back(e.detail===0);
   $('baby').onclick=()=>show('focus','R');
   $('adult').onclick=()=>show('focus','27');
   $('prev').onclick=()=>move(-1);
   $('next').onclick=()=>move(1);
-  $('teeth').onchange=e=>{cancelTour();show('focus',e.target.value)};
   $('resetView').onclick=resetPose;
   $('crownView').onclick=crown;
   for (const btn of $('ages').children) btn.onclick=()=>{phase=btn.dataset.phase;show('mouth')};
@@ -345,14 +426,34 @@ function listen(){
     button.setAttribute('aria-label',button.title);resize();
   });
   document.addEventListener('click',e=>{if (!e.target.closest('#tour, #info, #music, #fullscreen')) cancelTour()},true);
+  const fingers=new Map();
+  let pinch;
+  const span=()=>{const [a,b]=fingers.values();return Math.hypot(a.x-b.x,a.y-b.y)};
   canvas.addEventListener('pointerdown',e=>{
+    if(view==='focus'&&e.pointerType==='touch') {
+      canvas.setPointerCapture(e.pointerId);
+      fingers.set(e.pointerId,e);
+      if(fingers.size===2) {
+        rotating=drag=null;
+        pinch={span:Math.max(1,span()),zoom};
+        return;
+      }
+    }
     if (e.button!==0||!e.isPrimary) return;
-    cancelTour();clearHover();
+    cancelTour();finishLift();clearHover();
     canvas.setPointerCapture(e.pointerId);
     drag={x:e.clientX,y:e.clientY,pitch,yaw,amount:view==='grow'?growth:reveal,id:e.pointerId,moved:false};
     if(!isSection()) canvas.style.cursor='grabbing';
   });
   canvas.addEventListener('pointermove',e=>{
+    if(fingers.has(e.pointerId)) {
+      fingers.set(e.pointerId,e);
+      if(pinch&&view==='focus'&&fingers.size===2){
+        zoom=clamp(pinch.zoom*span()/pinch.span,.65,2.2);
+        renderSoon();
+        return;
+      }
+    }
     if(!drag) return hover(e);
     if(e.pointerId!==drag.id) return;
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
@@ -368,24 +469,36 @@ function listen(){
     if(!isSection()) canvas.style.cursor=view==='mouth'?'default':'grab';
     if (moved||view==='focus') return;
     const id=pick(e.clientX,e.clientY);
-    if (id) show('focus',id); else if (view==='pair') setReveal(reveal>64?0:100);
+    if (id) choose(id); else if (view==='pair') setReveal(reveal>64?0:100);
   });
-  canvas.addEventListener('lostpointercapture',()=>{drag=null});
+  function release(e) {
+    fingers.delete(e.pointerId);
+    if(fingers.size<2) pinch=null;
+    if(drag?.id===e.pointerId) drag=null;
+  }
+  canvas.addEventListener('lostpointercapture',release);
+  canvas.addEventListener('pointercancel',release);
   canvas.addEventListener('pointerleave',clearHover);
   canvas.addEventListener('wheel',e=>{
     if(view!=='focus'||e.ctrlKey) return;
-    e.preventDefault();cancelTour();rotating=null;
+    e.preventDefault();cancelTour();finishLift();rotating=null;
     zoom=clamp(zoom*Math.exp(-.0015*e.deltaY),.65,2.2);renderSoon();
   },{passive:false});
   document.addEventListener('keydown',e=>{
-    if($('info').open||e.altKey||e.ctrlKey||e.metaKey) return;
-    if(e.key==='Escape'){cancelTour();if(view==='focus')show(returnTo);else show('pair');return}
-    if(e.target.matches('select,input')||isSection()) return;
+    if($('info').open||$('picker').open||e.altKey||e.ctrlKey||e.metaKey) return;
+    if(e.key==='Escape'){
+      cancelTour();
+      if(view==='focus'&&returnTo==='mouth') back(true);
+      else show(view==='focus'?returnTo:'pair');
+      return;
+    }
+    if(e.target.matches('input')||isSection()) return;
     const d={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,-.15],ArrowDown:[0,.15]}[e.key];
     if(d){e.preventDefault();cancelTour();rotate(yaw+d[0],pitch+d[1])}
     if(view==='focus' && ['+','=','-'].includes(e.key)){cancelTour();zoom=clamp(zoom+(e.key==='-'?-.1:.1),.65,2.2);renderSoon()}
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)stopTour(false)});
+  selector.compact.addEventListener('change',resize);
   motion.addEventListener('change',()=>{cancelTour();resetPose()});
   new ResizeObserver(resize).observe(canvas);
   window.addEventListener('resize',resize);
@@ -398,6 +511,7 @@ function tourLabel(){
   $('tour').setAttribute('aria-pressed',String(playing));
 }
 function stopTour(done){
+  if(playing) finishLift();
   playing=false;
   score.stopTour(done);
   if(done){tour.elapsed=0;tour.part=-1}
@@ -450,17 +564,17 @@ async function start(){
   atlas.flipY=false;
   atlas.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);
   optics=newOptics(atlas);
-  for (const [label,list] of [['Baby teeth',rows.primary],['Permanent teeth',rows.permanent]]){
-    const group=document.createElement('optgroup');group.label=label;
-    for (const id of list.join(' ').split(' ')) group.append(new Option(id+' · '+cap(tooth(id).name),id));
-    $('teeth').append(group);
-  }
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault();cancelTour();$('loading').hidden=false;$('loading').textContent='Restoring the view…';
   });
   canvas.addEventListener('webglcontextrestored',()=>{$('loading').hidden=true;renderSoon()});
   show('pair');setReveal(initial);listen();tourLabel();
-  if(params.has('t'))seek(clamp(Number(params.get('t'))||0,0,duration));
+  if(params.get('view')==='explore') show('mouth');
+  else if(order('primary').concat(order('permanent')).includes(params.get('tooth'))) {
+    show('focus',params.get('tooth'));
+    returnTo='mouth';
+  }
+  else if(params.has('t'))seek(clamp(Number(params.get('t'))||0,0,duration));
 }
 start().catch(error=>{
   console.error(error);

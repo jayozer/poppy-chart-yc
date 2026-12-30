@@ -154,9 +154,12 @@ export function pair(optics) {
   return {group,teeth,baby,adult,grow};
 }
 export function mouth(optics,phase) {
+  // One fade for both arches. Keep depth writes on so the crowns behind
+  // the palate never shine through it as the mouth recedes.
+  const archOpacity={value:1};
   const group=new T.Group(), teeth=[];
   for (const line of rows[phase]) {
-    const arch = makeArch(line.split(' '),'mouth',optics,seatAt);
+    const arch = makeArch(line.split(' '),'mouth',{...optics,archOpacity},seatAt);
     const sign = arch.teeth[0].arch==='U' ? 1 : -1;
     arch.group.rotation.x = -sign*1.24;
     // Place the posterior ends on opposite sides of a narrow air gap.
@@ -165,7 +168,7 @@ export function mouth(optics,phase) {
     group.add(arch.group);
     teeth.push(...arch.teeth);
   }
-  return {group,teeth};
+  return {group,teeth,archOpacity};
 }
 export function specimen(id,optics) {
   const t=makeTooth(id,optics,'focus');

@@ -2,7 +2,7 @@
 
 Where does a grown-up tooth wait?
 
-[**Open the 3D exhibit**](https://jayozer.github.io/poppy-chart-yc/) · [Follow the canine](https://jayozer.github.io/poppy-chart-yc/?t=7.3) · [Look down at a molar](https://jayozer.github.io/poppy-chart-yc/?t=18.7)
+[**Open the 3D exhibit**](https://jayozer.github.io/poppy-chart-yc/) · [Explore the mouth](https://jayozer.github.io/poppy-chart-yc/?view=explore) · [Follow the canine](https://jayozer.github.io/poppy-chart-yc/?t=7.3) · [Look down at a molar](https://jayozer.github.io/poppy-chart-yc/?t=18.7)
 
 [![A window through the gum reveals a permanent canine beneath a baby tooth.](cover.jpg)](https://jayozer.github.io/poppy-chart-yc/)
 
@@ -10,10 +10,9 @@ Press **Play tour** for a 20-second introduction, or try moving the slider all t
 
 - **Reveal** opens a window through the gum. Tap either label to examine that tooth.
 - **Growth** follows the lower right baby canine (R) and its successor (27). Scrub backward to see where the space came from.
-- **Whole mouth** lets you compare three examples with 20, 24 and 28 visible teeth. Choose a tooth to open it in the lab.
-- **Tooth lab** lets you turn 48 teeth in the light. Try **View crown** on a molar, then on an incisor.
+- **Explore** opens both arches. Switch between Baby, Mixed and Permanent to see 20, 24 or 28 teeth. Hover for a name, then click or tap a crown to lift it into view. Use the small tooth map to switch teeth or enlarge it for easier selection. **Full mouth** returns the tooth to its place in the arch.
 
-Drag to turn a tooth. Use the scroll wheel or the + and − keys to zoom. The arrow keys adjust the focused slider or rotate the model. Escape leaves the lab. Select the poppy flower to reset. Open the information button for the model notes and credits. The tour starts only on request and respects reduced motion.
+Try **View crown** on a [molar](https://jayozer.github.io/poppy-chart-yc/?tooth=19), then pick an incisor to compare. Drag to rotate. Pinch, scroll or use the + and − keys to zoom. Tab to the teeth and use the arrow keys to choose one, then press Enter. With the model focused the arrows rotate it. Escape takes you back. Select the poppy flower to reset. Open the information button for the model notes and credits. The tour starts only on request and respects reduced motion.
 
 ## Room to Grow
 
@@ -32,7 +31,7 @@ The trick was to keep two generations of teeth in the same space and let the vis
 3. [Growth](src/model.js) changes the length of each root below the neck of the tooth. Two matching gum meshes let the tissue change shape as the new crown emerges. Each frame starts from the same reference geometry, so you can reverse the motion without accumulating distortion.
 4. [The tour](src/exhibit.js) drives the same controls a visitor uses. Add a time in seconds such as `?t=12` to open a particular moment. The [timing curve](src/timeline.js) gives the baby tooth 2.4 seconds to come free. The renderer rests when the scene is still.
 
-This fictional example simplifies spacing, tissue, root length and timing. Only the canine changes during Growth. Tooth lab shows full roots for comparison. Third molars are omitted. The exhibit has no clinical or diagnostic purpose and contains no patient records or scans.
+This fictional example simplifies spacing, tissue, root length and timing. Only the canine changes during Growth. The close-up shows full roots for comparison. Third molars are omitted. The exhibit has no clinical or diagnostic purpose and contains no patient records or scans.
 
 ## Making the exhibit
 

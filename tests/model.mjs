@@ -1,3 +1,5 @@
+import {Euler,Quaternion} from '../vendor/three.module.min.js';
+import {lift} from '../src/lift.js';
 import assert from 'node:assert/strict';
 import {pair,mouth,specimen,bounds,dispose,sequence} from '../src/model.js';
 import {newOptics} from '../src/optics.js';
@@ -64,7 +66,44 @@ for (const [t,there] of [[6.1,true],[8.4,true],[8.6,false],[4,true]]) {
 }
 assert.equal(section.baby.group.position.y,0);
 verify(section,8);
-for (const [phase,n] of [['primary',20],['mixed',24],['permanent',28]]) verify(mouth(opts,phase),n);
+// Lifting from a rotated mouth and putting the tooth back must reproduce
+// the exact seat, even after the user freely rotates a full-root specimen.
+let moves=0;
+const wide={rotation:new Quaternion().setFromEuler(new Euler(.17,-.33,0,'YXZ')),scale:62};
+const close={rotation:new Quaternion().setFromEuler(new Euler(1.1,2.4,0)),scale:243,x:-88,y:0};
+for (const [phase,n] of [['primary',20],['mixed',24],['permanent',28]]) {
+  const arch=mouth(opts,phase);
+  arch.group.position.copy(bounds(arch).center).negate();
+  for(const tooth of arch.teeth) {
+    const detail=specimen(tooth.id,opts);
+    detail.box=bounds(detail);
+    const path=lift(arch,detail,wide,close);
+    for(const t of [0,.28,.5,1,.5,.28,0]) {
+      const shot=path.sample(t);
+      path.scene.updateMatrixWorld();
+      assert.ok(shot.scale>=wide.scale-1e-8 && shot.scale<=close.scale+1e-8);
+      assert.equal(tooth.group.visible,false);
+      assert.ok(detail.group.matrixWorld.elements.every(Number.isFinite));
+      if(t===0) {
+        const seat=tooth.crown.matrixWorld.elements;
+        detail.teeth[0].crown.matrixWorld.elements.forEach((v,i)=>near(v,seat[i]));
+      }
+      if(t===1) {
+        near(detail.box.center.clone().applyMatrix4(detail.group.matrixWorld).length(),0);
+        near(arch.archOpacity.value,0);
+      }
+    }
+    path.sample(.38); // An interruption cannot leave holes or a faded mouth.
+    path.restore();
+    assert.equal(tooth.group.visible,true);
+    assert.equal(arch.archOpacity.value,1);
+    assert.equal(detail.group.quaternion.w,1);
+    dispose(detail.group);
+    moves++;
+  }
+  verify(arch,n);
+}
+console.log(moves,'placements checked');
 assert.equal(sequence.length,48);
 for (const id of sequence) verify(specimen(id,opts),1);
 console.log(count,'models checked');
