@@ -96,7 +96,10 @@ export function selectors(choose,highlight,leave) {
         mapPhase=phase;
         drawMap(map,phase,id);
       }
-      for(const b of map.querySelectorAll('button')) b.setAttribute('aria-pressed',String(b.dataset.id===id));
+      for(const b of map.querySelectorAll('button')) {
+        b.setAttribute('aria-pressed',String(b.dataset.id===id));
+        b.title=name(b.dataset.id);
+      }
       mini.mark(id);
       caption(id);
       sync();

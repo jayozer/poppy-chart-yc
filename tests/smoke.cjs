@@ -177,6 +177,84 @@ class Visitor {
     await (this.touch ? target.tap({ force: true }) : target.click({ force: true }));
   }
 
+  /** Waits until no tooth is on its way between the full mouth and the close view. */
+  landed() {
+    return until(() => this.page.evaluate(() => document.body.hasAttribute('data-moving')), moving => !moving, 'The teeth did not stop moving');
+  }
+
+  /** Times each lift and return from now on. An attribute that is gone by the end of the same task does not count. */
+  watchMoves() {
+    return this.page.evaluate(() => {
+      const moves = window.smokeMoves = [];
+      let began = null;
+      new MutationObserver(() => {
+        if (document.body.hasAttribute('data-moving')) began ??= performance.now();
+        else if (began !== null) {
+          moves.push(Math.round(performance.now() - began));
+          began = null;
+        }
+      }).observe(document.body, { attributeFilter: ['data-moving'] });
+    });
+  }
+
+  moves() {
+    return this.page.evaluate(() => window.smokeMoves);
+  }
+
+  /** The middle of a crown in the full mouth. Its keyboard button stands there but lets the pointer through. */
+  async crown(id) {
+    await this.landed();
+    const found = await this.page.evaluate(async ({ wanted, stage }) => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const box = document.querySelector(`#jawKeys button[data-id="${wanted}"]`)?.getBoundingClientRect();
+      if (!box?.width) return { problem: 'has no place in the full mouth' };
+      const x = box.x + box.width / 2, y = box.y + box.height / 2, top = document.elementFromPoint(x, y);
+      return top?.matches(stage) ? { x, y } : { problem: top ? `is behind ${top.tagName.toLowerCase()}#${top.id}` : 'is off screen' };
+    }, { wanted: id, stage: STAGE });
+    assert.ok(!found.problem, `Tooth ${id} ${found.problem}`);
+    return found;
+  }
+
+  /** Clicks or taps the crown itself in the 3D picture. */
+  async pick(id) {
+    const { x, y } = await this.crown(id);
+    await (this.touch ? this.page.touchscreen.tap(x, y) : this.page.mouse.click(x, y));
+  }
+
+  /** The label over the teeth, or nothing while it is hidden. */
+  tip() {
+    return this.page.locator('#tip').evaluate(tip =>
+      tip.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? tip.textContent : '');
+  }
+
+  async named(id) {
+    const { BY_ID } = await import('../src/anatomy.js');
+    return until(() => this.tip(), shown => shown.toLowerCase().includes(BY_ID[id].name), `The label does not name tooth ${id}, the ${BY_ID[id].name}`);
+  }
+
+  /** Waits for the full mouth at one age, with a keyboard button for every tooth. */
+  mouth(phase, teeth) {
+    const wanted = { view: 'mouth', explore: 'true', phase, kicker: `${teeth} teeth shown`, keys: teeth };
+    return until(() => this.page.evaluate(() => ({
+      view: document.body.dataset.view,
+      explore: document.querySelector('#whole').ariaPressed,
+      phase: Array.from(document.querySelectorAll('#ages > button[aria-pressed=true]'), button => button.dataset.phase).join(),
+      kicker: document.querySelector('#kicker').textContent,
+      keys: document.querySelectorAll('#jawKeys button[data-id]').length,
+    })), now => isDeepStrictEqual(now, wanted), `Expected ${JSON.stringify(wanted)}`);
+  }
+
+  /** Waits for one tooth up close. Explore stays the current view and the small arches mark that tooth alone. */
+  chosen(tooth) {
+    const wanted = { view: 'focus', tooth, nav: 'whole', map: tooth };
+    return until(() => this.page.evaluate(() => ({
+      view: document.body.dataset.view,
+      tooth: document.body.dataset.tooth,
+      nav: Array.from(document.querySelectorAll('nav button[aria-pressed=true]'), button => button.id).join(),
+      map: Array.from(document.querySelectorAll('#map button[aria-pressed=true]'), button => button.dataset.id).join(),
+    })), now => isDeepStrictEqual(now, wanted), `Expected ${JSON.stringify(wanted)}`);
+  }
+
   /** Drags left to right across the stage. Playwright can only drag a finger in Chromium. */
   async drag() {
     const box = await this.page.locator(STAGE).first().boundingBox();
@@ -198,8 +276,8 @@ class Visitor {
     await input.detach();
   }
 
-  /** The 3D picture alone, without the page's text, controls or background. */
-  async scene() {
+  /** The 3D picture alone, or one part of it, without the page's text, controls or background. */
+  async scene(clip) {
     const isolate = on => this.page.evaluate(css => {
       // A constructed sheet also works under a strict content security policy.
       const sheet = window.smokeSheet ??= new CSSStyleSheet();
@@ -211,7 +289,7 @@ class Visitor {
     await isolate(true);
     let png;
     try {
-      png = await this.page.screenshot({ caret: 'initial' });
+      png = await this.page.screenshot({ caret: 'initial', clip });
     } finally {
       await isolate(false);
     }
@@ -229,6 +307,7 @@ class Visitor {
 
   /** Waits for movement to end and returns that picture. A scene with idle motion only uses up the limit. */
   async settle(limit = 8_000) {
+    await this.landed();
     const end = Date.now() + limit;
     let before = await this.scene();
     while (Date.now() < end) {
@@ -273,6 +352,7 @@ class Visitor {
 }
 
 const CONTROLS = ['#reveal', '#surface', '#beneath', '#whole', '#tour'];
+const age = phase => `#ages > button[data-phase=${phase}]`;
 
 /** Opens the page again, noting requests for music and metering whatever reaches the speakers. */
 async function meter(visitor) {
@@ -316,6 +396,11 @@ const growth = {
     await visitor.sceneChangedFrom(before,'growth');
     assert.equal(await page.locator('#baby').isVisible(),false);
     await visitor.shot('desktop-grown');
+    await visitor.press('#adult');
+    await visitor.chosen('27');
+    await visitor.landed();
+    await page.keyboard.press('Escape');
+    await visitor.expect({view:'grow'});
     await page.locator('#age').focus();
     await page.keyboard.press('Home');
     await visitor.reachable('#baby');
@@ -386,6 +471,85 @@ const about = {
     assert.ok(await page.locator('#info').isHidden());
   }
 };
+const explore = {
+  name: 'explore the mouth by pointer and keyboard', layout: 'desktop',
+  async run(visitor) {
+    const { page, engine, result } = visitor;
+    const travels = async (what, action) => {
+      const before = (await visitor.moves()).length;
+      await action();
+      await visitor.landed();
+      const moves = await visitor.moves();
+      assert.ok(moves.length > before, `The tooth jumps instead of travelling: ${what}`);
+      result.details[what] = `${moves.at(-1)} ms`;
+    };
+    await visitor.watchMoves();
+    await visitor.press('#whole');
+    await visitor.press(age('permanent'));
+    await visitor.mouth('permanent', 28);
+    const mouth = await visitor.settle();
+
+    // The narrowest crown, one at the back of the other arch, and then no tooth.
+    for (const id of ['25', '2']) {
+      const { x, y } = await visitor.crown(id);
+      await page.mouse.move(x, y);
+      await visitor.named(id);
+    }
+    const stage = await page.locator(STAGE).first().boundingBox();
+    await page.mouse.move(stage.x + 4, stage.y + 4);
+    await until(() => visitor.tip(), shown => !shown, 'The label stays when the pointer leaves the teeth');
+
+    const { x, y } = await visitor.crown('19');
+    const clip = { x: x - 40, y: y - 40, width: 80, height: 80 };
+    const plain = await visitor.scene(clip);
+    await page.mouse.move(x, y);
+    await visitor.named('19');
+    result.details.highlight = await until(async () => changed(plain, await visitor.scene(clip)), share => share > 0.02,
+      'Tooth 19 does not light up under the pointer');
+    await visitor.shot('desktop-explore-hover', { settle: false });
+    await travels('lift', async () => {
+      await visitor.pick('19');
+      await visitor.chosen('19');
+    });
+
+    const first = await visitor.settle();
+    assert.equal(await page.locator('#map button[data-id]').count(), 28, 'The small arches show other teeth than the mouth did');
+    await visitor.press('#map button[data-id="8"]');
+    await visitor.chosen('8');
+    await visitor.sceneChangedFrom(first, 'switch from 19 to 8 in the small arches');
+    await visitor.shot('desktop-explore-selected', { settle: false });
+
+    await travels('return', async () => {
+      await visitor.press('#back');
+      await visitor.shot('desktop-explore-returning', { settle: false });
+      // The picture is evidence only. A slow machine may take it after the tooth is back.
+      result.details.returningPicture = await page.evaluate(() => document.body.hasAttribute('data-moving')) ? 'on the way' : 'after landing';
+      await visitor.mouth('permanent', 28);
+    });
+    assert.ok(changed(mouth, await visitor.settle()) < 0.01, 'The mouth looks different after the tooth returned');
+    await visitor.shot('desktop-explore-returned', { settle: false });
+
+    // The same journey by keyboard. WebKit can leave buttons out of the Tab order on a Mac, so there it starts on a tooth.
+    const focused = () => page.evaluate(() => document.activeElement?.closest('#jawKeys') ? document.activeElement.dataset.id : null);
+    if (engine === 'chromium') {
+      await page.locator('#whole').focus();
+      for (let tabs = 0; tabs < 20 && !await focused(); tabs++) await page.keyboard.press('Tab');
+    } else {
+      await page.locator('#jawKeys button:not([tabindex="-1"])').first().focus();
+    }
+    const start = await focused();
+    assert.ok(start, 'The Tab key does not reach the teeth');
+    await page.keyboard.press('ArrowRight');
+    const next = await until(focused, id => id && id !== start, 'ArrowRight did not move to another tooth');
+    await visitor.named(next);
+    await visitor.shot('desktop-explore-keyboard', { settle: false }); // Settling would take the focus away.
+    await page.keyboard.press('Enter');
+    await visitor.chosen(next);
+    await visitor.landed();
+    await page.keyboard.press('Escape');
+    await visitor.mouth('permanent', 28);
+  },
+};
 const tests = [
   about,
   {
@@ -454,6 +618,7 @@ const tests = [
   },
   {name:'open tour chapters and turn a molar crown up',layout:'desktop',run:tourChapters},
   growth,
+  explore,
   {
     name: 'desktop at rest', layout: 'desktop',
     async run(visitor) {
@@ -462,6 +627,9 @@ const tests = [
       result.details.rest = visitor.rest;
       await visitor.expect({ view: 'pair' });
       for (const control of CONTROLS) await visitor.reachable(control);
+      assert.deepEqual(await page.locator('nav button').evaluateAll(buttons => buttons.map(button => button.id)), ['pair', 'grow', 'whole']);
+      assert.equal((await page.locator('#whole').textContent()).trim(), 'Explore');
+      assert.equal(await page.locator('#focus, #teeth, select').count(), 0, 'The old tooth lab button or dropdown is still there');
       assert.deepEqual(await page.locator('#reveal').evaluate(({ type, min, max }) => ({ type, min, max })),
         { type: 'range', min: '0', max: '100' });
       const webgl = await page.locator(STAGE).first().evaluate(canvas => {
@@ -529,22 +697,30 @@ const tests = [
       const pair = await visitor.settle();
 
       await visitor.press('#baby');
-      await visitor.expect({ view: 'focus', tooth: 'R' });
+      await visitor.chosen('R');
       await visitor.sceneChangedFrom(pair, 'focus on R');
       await visitor.shot('desktop-focus-R');
       await visitor.press('#next');
       const next = await until(() => visitor.state(), state => UNIVERSAL.test(state.tooth) && state.tooth !== 'R', '#next did not move to another tooth');
       assert.equal(next.view, 'focus');
+      await visitor.chosen(next.tooth);
       await visitor.press('#prev');
-      await visitor.expect({ view: 'focus', tooth: 'R' });
+      await visitor.chosen('R');
       await visitor.press('#home');
       await visitor.expect({ view: 'pair', reveal: rest.reveal });
 
       await visitor.press('#beneath');
       await visitor.expect({ reveal: 100 });
       await visitor.press('#adult');
-      await visitor.expect({ view: 'focus', tooth: '27' });
+      await visitor.chosen('27');
       await visitor.shot('desktop-focus-27');
+      // Escape leads back to the section the label belongs to. The button always leads to the full mouth.
+      await visitor.page.keyboard.press('Escape');
+      await visitor.expect({ view: 'pair', reveal: 100 });
+      await visitor.press('#baby');
+      await visitor.chosen('R');
+      await visitor.press('#back');
+      await visitor.expect({ view: 'mouth' });
     },
   },
   {
@@ -556,8 +732,8 @@ const tests = [
       await visitor.sceneChangedFrom(before, 'whole mouth');
       await visitor.shot('desktop-mouth');
       for (const [phase,n] of [['primary',20],['permanent',28],['mixed',24]]) {
-        await visitor.press('[data-phase='+phase+']');
-        assert.equal(await visitor.page.locator('#kicker').textContent(),n+' teeth shown');
+        await visitor.press(age(phase));
+        await visitor.mouth(phase, n);
       }
       await visitor.press('#home');
       await visitor.expect({ view: 'pair', reveal: visitor.rest.reveal });
@@ -620,11 +796,40 @@ const tests = [
       await visitor.expect({ view: 'mouth' });
       await visitor.shot('mobile-mouth');
       await visitor.fits();
+
+      await visitor.watchMoves();
+      await visitor.press(age('primary'));
+      await visitor.mouth('primary', 20);
+      await visitor.pick('K');
+      await visitor.chosen('K');
+      await visitor.reachable('#back');
+      await visitor.shot('mobile-explore-focus');
+      await visitor.fits();
+      // A phone opens the small arches in a larger window, where a finger can hit one tooth.
+      await visitor.press('#mapToggle');
+      await visitor.reachable('#map button[data-id="A"]');
+      await visitor.shot('mobile-map', { settle: false });
+      await visitor.fits();
+      await visitor.press('#map button[data-id="A"]');
+      await visitor.chosen('A');
+      await visitor.press('#back');
+      await visitor.mouth('primary', 20);
+      assert.deepEqual(await visitor.moves(), [], 'The teeth travel although reduced motion is on');
+
       await visitor.press('#home');
       await visitor.expect({ view: 'pair' });
       await page.setViewportSize({ width: 320, height: 640 });
       await visitor.shot('mobile-320');
       await visitor.fits();
+      await visitor.press('#whole');
+      await visitor.press(age('primary'));
+      await visitor.mouth('primary', 20);
+      await visitor.fits();
+      // The tooth map button appears about where this tooth was. One tap must not press both.
+      await visitor.pick('B');
+      await visitor.chosen('B');
+      await visitor.fits();
+      await visitor.reachable('#back');
     },
   },
 ];
@@ -632,6 +837,7 @@ const tests = [
 const pictures = [
   about,
   growth,
+  explore,
   {
     name: 'desktop pictures', layout: 'desktop',
     async run(visitor) {
@@ -652,8 +858,11 @@ const pictures = [
   },
   { name: 'mobile picture', layout: 'mobile', async run(visitor) {
     await visitor.shot('mobile-rest');
-    await visitor.press('#focus');
-    await visitor.page.selectOption('#teeth','7');
+    await visitor.press('#whole');
+    await visitor.expect({view:'mouth'});
+    await visitor.shot('mobile-mouth');
+    await visitor.pick('7');
+    await visitor.chosen('7');
     await visitor.shot('mobile-lateral');
     await visitor.fits();
   } },

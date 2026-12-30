@@ -29,7 +29,7 @@ export function lift(jaw,detail,wide,close) {
     jaw.archOpacity.value=1-ease(t,.08,.62);
     frame.visible=jaw.archOpacity.value>0;
     // Interpolate the orthographic camera's visible span, not magnification.
-    const approach=ease(t,.1,1);
+    const approach=ease(t,.30,1);
     return {
       scale:1/T.MathUtils.lerp(1/wide.scale,1/close.scale,approach),
       x:close.x*travel,y:close.y*travel

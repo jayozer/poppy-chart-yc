@@ -140,6 +140,8 @@ function finishLift(){
   flight.restore();
   flight=null;
   delete body.dataset.moving;
+  $('navigator').style.removeProperty('opacity');
+  $('navigator').inert=false;
   pivot.add(target.group);
   renderSoon();
 }
@@ -219,6 +221,10 @@ function show(mode,id=choice) {
     const after=framing();
     const path=opening?lift(previous,target,before,after):lift(target,previous,after,before);
     flight={...path,opening,start:performance.now()};
+    if(opening) {
+      $('navigator').style.opacity=0;
+      $('navigator').inert=true;
+    }
     body.dataset.moving=opening?'out':'in';
   }
 }
@@ -317,6 +323,10 @@ function frame(now) {
     const u=clamp((now-flight.start)/680,0,1);
     if(u===1) finishLift();
     else {
+      if(flight.opening) {
+        $('navigator').style.opacity=smooth((u-.54)/.36);
+        $('navigator').inert=u<.65;
+      }
       lens(flight.sample(flight.opening?u:1-u));
       renderer.render(flight.scene,camera);
       renderSoon();
@@ -549,8 +559,8 @@ function seek(t){
     crownText(true);
   }
   if(part===3&&!still){
-    pitch=.22+1.28*smooth((t-15)/2.6);
-    yaw=.44+.40*smooth((t-15)/4);
+    pitch=.22+1.28*smooth((t-15.7)/2.1);
+    yaw=.44+.40*smooth((t-15.7)/3.3);
     zoom=1+.60*smooth((t-15.9)/2.8);
     crownText(pitch>1.15);
   }
