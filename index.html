@@ -42,7 +42,7 @@
         <i aria-hidden="true"><b></b><b></b><b></b><b></b></i>
         <span>Music</span>
       </button>
-      <button class="circle" id="about" title="About this exhibit" aria-label="About this exhibit"><svg><circle cx="12" cy="12" r="9"/><path d="M11 11h1v5m-1 0h2m-1-8v-.3"/></svg></button>
+      <button class="circle" id="about" aria-haspopup="dialog" aria-controls="info" title="About this exhibit" aria-label="About this exhibit"><svg><circle cx="12" cy="12" r="9"/><path d="M11 11h1v5m-1 0h2m-1-8v-.3"/></svg></button>
       <button class="circle" id="fullscreen" title="Enter full screen" aria-label="Enter full screen"><svg><use href="#expand"/></svg></button>
     </div>
   </header>
@@ -97,17 +97,20 @@
         </div>
         <button class="circle" id="resetView" aria-label="Reset view" title="Reset view"><svg><use href="#reset"/></svg></button>
       </div>
+      <span id="gesture">Drag to reveal</span>
     </section>
     <div id="status" role="status" class="sr"></div>
   </main>
-  <footer><span>Illustrative anatomy <i></i> Fictional example</span><span id="gesture">Drag to reveal</span></footer>
-  <dialog id="info" aria-labelledby="aboutTitle">
-    <form method="dialog"><button class="circle" aria-label="Close"><svg><path d="M6 6l12 12M6 18 18 6"/></svg></button></form>
+  <dialog id="info" aria-labelledby="aboutTitle" aria-describedby="scope">
+    <form method="dialog"><button class="circle" aria-label="Close" autofocus><svg><path d="M6 6l12 12M6 18 18 6"/></svg></button></form>
     <h2 id="aboutTitle">About the exhibit</h2>
-    <p>This is an illustration of two generations of teeth. A child’s own timing and anatomy will vary. The cutaway simplifies spacing, surrounding tissue and root lengths. Growth follows just the one canine and compresses time. Tooth lab shows a full-length root for comparison.</p>
-    <p>Drag across the model or move the slider. Choose a tooth to turn it in the lab. Use the arrow keys to rotate and Escape to return. Switch between three example mouths to compare them.</p>
-    <p>The original score, <em>Room to Grow</em>, was made with OpenAI Sound. Play the tour to hear the opening or choose Music to listen while you explore.</p>
-    <p>Made by Poppy Practice with Three.js and GPT-6.3 Astra. All shapes are generated from code. No scans or patient records are used.</p>
+    <p id="scope">This 3D illustration shows a fictional example. Every child’s teeth develop at their own pace. We simplified the spacing, gums and root lengths so you can see how one tooth replaces another.</p>
+    <h3>Exploring the model</h3>
+    <p>Drag the slider to follow the canine over time. Select a tooth to turn it in the lab and see its full root. Use the arrow keys to rotate and Escape to return.</p>
+    <h3>Music</h3>
+    <p>Choose Music to hear <em>Room to Grow</em> as you explore. The tour plays the first 20 seconds.</p>
+    <h3>Credits</h3>
+    <p>Made by Poppy Practice with Three.js, GPT-6.3 Astra and OpenAI Sound. We used code to create the teeth and gums, without scans or patient records.</p>
     <a href="https://github.com/jayozer/poppy-chart-yc" target="_blank" rel="noopener noreferrer">Explore the source ↗</a>
   </dialog>
   <noscript>Enable JavaScript to explore the 3D exhibit.</noscript>

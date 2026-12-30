@@ -120,7 +120,7 @@ function updateCopy(){
       molar:'Tilt the chewing surface towards you. The ridges and grooves between its cusps form a pattern of their own.'
     };
     const name=t.name.split(' ').slice(2).join(' ');
-    text(direction(t)+'  ·  '+choice,t.primary?'Baby':'Permanent', name,desc[t.kind],'Drag to rotate · Scroll to zoom');
+    text(direction(t)+'  ·  '+choice,t.primary?'Baby':'Permanent', name,desc[t.kind],matchMedia('(pointer: coarse)').matches ? 'Drag to rotate' : 'Drag to rotate · Scroll to zoom');
     canvas.setAttribute('aria-label',t.name+' '+choice+'. Arrow keys rotate, plus and minus zoom.');
   }
 }
