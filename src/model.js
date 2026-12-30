@@ -105,7 +105,27 @@ export function pair(optics) {
   adult.crown.material.uniforms.mainTooth.value=1;
   optics.center.value.x=baby.group.position.x;
   const bases = teeth.map(t=>t.group.position.clone());
-  const shedding = [baby.crown, ...baby.body.children.slice(1)];
+  const shedding = baby.body.children;
+  // Only the portion below the cervical line changes length. Scaling the
+  // whole root would push its upper edge through the side of the enamel.
+  function changingRoot(t) {
+    const g=t.body.children[1].geometry;
+    const points=g.attributes.position;
+    const original=points.array.slice();
+    let previous=1;
+    return scale=>{
+      if (previous===scale) return;
+      previous=scale;
+      for(let i=0;i<points.count;i++) {
+        const y=original[3*i+1];
+        points.setY(i, y<0?y*scale:y);
+      }
+      points.needsUpdate=true;
+      g.computeVertexNormals();
+      g.computeBoundingSphere();
+    };
+  }
+  const resorb=changingRoot(baby), extend=changingRoot(adult);
   for (const mesh of shedding) {
     mesh.material.transparent=true;
     mesh.renderOrder=2;
@@ -126,10 +146,10 @@ export function pair(optics) {
     baby.group.rotation.z=-depart*.19;
     baby.group.visible=depart<1;
     for(const mesh of shedding) mesh.material.uniforms.visibility.value=1-depart;
-    baby.body.children[1].scale.y=1-.94*shorten;
+    resorb(1-.94*shorten);
     adult.group.position.y=-1.41+.61*shorten+.8*arrive;
     adult.group.position.z=bases.at(-1).z+.045*arrive;
-    adult.body.children[1].scale.y=1+1.14*shorten+1.51*ease((t-.52)/.48);
+    extend(1+1.14*shorten+1.51*ease((t-.52)/.48));
   }
   return {group,teeth,baby,adult,grow};
 }

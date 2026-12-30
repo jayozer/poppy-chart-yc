@@ -16,7 +16,7 @@ const initial = +slider.defaultValue;
 let view='pair', phase='mixed', choice='19', returnTo='pair';
 let reveal=initial, pitch=0, yaw=0, zoom=1;
 let target, stageW=0,stageH=0,raf=0,drag,highlight,playing=false;
-let growth=0, chapter=-1;
+let growth=0, chapter=-1, rotating=null;
 const isSection=()=>view==='pair'||view==='grow';
 const tour={elapsed:0,started:0,part:-1}, duration=20;
 const camera = new T.OrthographicCamera(-1,1,1,-1,.1,55);
@@ -58,7 +58,26 @@ function setGrowth(amount) {
   renderSoon();
 }
 function setPosition(amount) { if(view==='grow') setGrowth(amount); else setReveal(amount); }
+function crownText(on){
+  $('crownView').textContent=on?'Side view':'View crown';
+  $('crownView').setAttribute('aria-pressed',String(on));
+}
+function crown(){
+  if(view!=='focus')return;
+  const facing=$('crownView').getAttribute('aria-pressed')!=='true';
+  const to = facing ? [tooth(choice).arch==='U'?-Math.PI/2:Math.PI/2,0,1.32] :
+    [tooth(choice).arch==='U'?-.22:.22,.44,1];
+  crownText(facing);
+  if (reduced()) [pitch,yaw,zoom]=to;
+  else {
+    const startYaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));
+    rotating={at:performance.now(),from:[pitch,startYaw,zoom],to};
+  }
+  renderSoon();
+}
 function resetPose(){
+  rotating=null;
+  crownText(false);
   pitch=0;yaw=0;zoom=1;
   if (isSection()) { pitch=.16; yaw=-.235; }
   if (view==='focus') { pitch=tooth(choice).arch==='U'?-.22:.22; yaw=.44; }
@@ -118,6 +137,10 @@ function show(mode,id=choice) {
     saved.set(key,subject);
   }
   target=saved.get(key);
+  if (body.dataset.ready && view!=='grow' && !reduced()) {
+    canvas.animate([{opacity:.18},{opacity:1}],{duration:230,easing:'ease-out'});
+    document.querySelector('.intro').animate([{opacity:.35},{opacity:1}],{duration:240});
+  }
   if(isSection()){
     target.grow(0);
     optics.aperture.value=view==='grow'?1.12:radius(reveal);
@@ -135,6 +158,7 @@ function show(mode,id=choice) {
   }
   for(const btn of $('ages').children) btn.setAttribute('aria-pressed',String(btn.dataset.phase===phase));
   $('resetView').hidden=isSection();
+  $('crownView').hidden=view!=='focus';
   canvas.tabIndex=isSection()?-1:0;
   canvas.style.cursor=isSection()?'ew-resize':view==='mouth'?'default':'grab';
   updateCopy();
@@ -160,12 +184,17 @@ function fit(){
   if (view==='mouth') scale=Math.min(stageW/(x*1.08),stageH/(y*1.09));
   if (view==='focus') {
     const h=Math.hypot(y,z*.7);
-    scale=Math.min(stageW/(Math.hypot(x,z)*1.12),stageH/(h*1.16));
+    // Fit the widest diagonal as the crown rolls into view, including on phones.
+    const across=Math.hypot(x,z)*1.09;
+    const limit=stageW/across;
+    scale=Math.min(limit,stageH/(h*1.16));
+    if (zoom>1 && (playing||rotating||$('crownView').getAttribute('aria-pressed')==='true'))
+      scale=Math.min(scale,limit/zoom);
   }
   const cw=stageW/(2*scale*zoom),ch=stageH/(2*scale*zoom);
   Object.assign(camera,{left:-cw,right:cw,top:ch,bottom:-ch});
   camera.updateProjectionMatrix();
-  pivot.rotation.set(pitch,yaw,isSection()?-.04:0,'YXZ');
+  pivot.rotation.set(pitch,yaw,isSection()?-.04:0,view==='focus'?'XYZ':'YXZ');
 }
 function point(t) {
   const p=t.crown.localToWorld(new T.Vector3(0,t.h*.52,t.d*.47)).project(camera);
@@ -207,6 +236,12 @@ function frame(now) {
     if (tour.elapsed>=duration) stopTour(true);
     else renderSoon();
   }
+  if (rotating) {
+    const u=smooth((now-rotating.at)/520);
+    [pitch,yaw,zoom]=rotating.to.map((end,i)=>rotating.from[i]*(1-u)+end*u);
+    if (u>=1) rotating=null;
+    else renderSoon();
+  }
   if (!stageW || !stageH || !target) return;
   fit();
   renderer.render(scene,camera);
@@ -221,6 +256,7 @@ function pick(x,y) {
   const rect=canvas.getBoundingClientRect();
   ray.setFromCamera({x:2*(x-rect.left)/rect.width-1,y:1-2*(y-rect.top)/rect.height},camera);
   const hit=ray.intersectObject(pivot,true).find(h=>{
+    for(let obj=h.object;obj;obj=obj.parent) if(!obj.visible) return false;
     if (h.object.material.name!=='window') return true;
     const p=h.object.worldToLocal(h.point.clone()), c=optics.center.value;
     return Math.hypot((p.x-c.x)*1.14,(p.y+c.y)*.83)>optics.aperture.value;
@@ -257,7 +293,9 @@ function move(value) {
   show('focus',sequence[(sequence.indexOf(choice)+value+sequence.length)%sequence.length]);
 }
 function rotate(x,y) {
-  if(view==='pair') return;
+  if(isSection()) return;
+  rotating=null;
+  if(view==='focus') crownText(false);
   const max=view==='mouth'?.26:Math.PI*.53;
   yaw=view==='mouth'?clamp(x,-.4,.4):x;
   pitch=clamp(y,-max,max);
@@ -276,8 +314,9 @@ function listen(){
   $('adult').onclick=()=>show('focus','27');
   $('prev').onclick=()=>move(-1);
   $('next').onclick=()=>move(1);
-  $('teeth').onchange=e=>show('focus',e.target.value);
+  $('teeth').onchange=e=>{cancelTour();show('focus',e.target.value)};
   $('resetView').onclick=resetPose;
+  $('crownView').onclick=crown;
   for (const btn of $('ages').children) btn.onclick=()=>{phase=btn.dataset.phase;show('mouth')};
   slider.oninput=()=>{cancelTour();setReveal(+slider.value)};
   $('surface').onclick=()=>setReveal(0);
@@ -325,7 +364,7 @@ function listen(){
   canvas.addEventListener('pointerleave',clearHover);
   canvas.addEventListener('wheel',e=>{
     if(view!=='focus'||e.ctrlKey) return;
-    e.preventDefault();cancelTour();
+    e.preventDefault();cancelTour();rotating=null;
     zoom=clamp(zoom*Math.exp(-.0015*e.deltaY),.65,2.2);renderSoon();
   },{passive:false});
   document.addEventListener('keydown',e=>{
@@ -365,13 +404,13 @@ function seek(t){
   if(tour.part!==part){
     tour.part=part;
     if(part===0||part===4) show('pair');
-    if(part===1) show('grow');
+    if(part===1) {growth=0;show('grow')}
     if(part===2){phase='mixed';show('mouth')}
     if(part===3) show('focus','19');
   }
   const still=reduced();
   if(part===0){
-    setReveal(still?(t<2?0:75):70*smooth((t-.45)/3.75));
+    setReveal(still?(t<2?0:60):60*smooth((t-.45)/3.75));
     if(!still) yaw=-.38+.45*smooth(t/5);
   }
   if(part===1){
@@ -381,8 +420,9 @@ function seek(t){
   if(part===2&&!still) yaw=-.22+.44*smooth((t-11)/4);
   if(part===3&&!still){
     pitch=.22+1.28*smooth((t-15)/2.6);
-    yaw=.44+1.2*smooth((t-15)/4);
-    zoom=1+.53*smooth((t-15)/3.3);
+    yaw=.44+.40*smooth((t-15)/4);
+    zoom=1+.60*smooth((t-15.9)/2.8);
+    crownText(pitch>1.15);
   }
   if(part===4)setReveal(initial);
   tourLabel();

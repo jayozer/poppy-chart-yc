@@ -244,6 +244,9 @@ class Visitor {
     if (settle) await this.settle();
     const file = `${this.engine}-${name}.png`;
     await this.page.screenshot({ path: path.join(this.out, file), caret: 'initial', animations: 'disabled' });
+    if (this.engine === 'chromium' && name === 'desktop-rest') {
+      await this.page.screenshot({path:path.join(this.out,'cover.jpg'), type:'jpeg', quality:90, animations:'disabled'});
+    }
     this.result.pictures.push(file);
   }
 
