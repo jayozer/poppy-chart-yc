@@ -341,7 +341,42 @@ async function tourChapters(visitor){
   await visitor.press('#crownView');
   await visitor.sceneChangedFrom(side,'view crown');
 }
+const about = {
+  name: 'about the illustration and responsive header', layout:'desktop',
+  async run(visitor) {
+    const {page} = visitor;
+    assert.doesNotMatch(await page.locator('body').innerText(), /illustrative anatomy|fictional example/i);
+    await visitor.shot('desktop-rest');
+    await visitor.press('#about');
+    assert.ok(await page.locator('#info').isVisible());
+    assert.match(await page.locator('#scope').innerText(), /fictional example/i);
+    await visitor.shot('desktop-about', {settle:false});
+    await page.keyboard.press('Escape');
+    assert.ok(await page.locator('#info').isHidden());
+    await visitor.expect({view:'pair',reveal:visitor.rest.reveal});
+    for(const [width,height] of [[1024,768],[820,760],[771,650],[768,1024],[390,844],[320,640]]){
+      await page.setViewportSize({width,height});
+      await visitor.fits();
+      const overlaps=await page.evaluate(()=>{
+        const logo=document.querySelector('#home img');
+        if(!logo?.naturalWidth) return ['no logo'];
+        const buttons=Array.from(document.querySelectorAll('header button')).filter(b=>b.offsetWidth);
+        return buttons.flatMap((a,i)=>buttons.slice(i+1).filter(b=>{
+          const u=a.getBoundingClientRect(),v=b.getBoundingClientRect();
+          return u.left<v.right && v.left<u.right && u.top<v.bottom && v.top<u.bottom;
+        }).map(b=>[a.id,b.id]));
+      });
+      assert.deepEqual(overlaps, [], 'Header at '+width);
+      if(width===390||width===320) await visitor.shot('header-'+width);
+    }
+    await visitor.press('#about');
+    await visitor.shot('mobile-about',{settle:false});
+    await visitor.press('#info button');
+    assert.ok(await page.locator('#info').isHidden());
+  }
+};
 const tests = [
+  about,
   {
     name: 'music while exploring', layout: 'desktop',
     async run(visitor) {
@@ -663,7 +698,7 @@ async function main() {
   assert.ok(out, 'Set POPPY_EVIDENCE to a folder for the pictures and results.');
   fs.mkdirSync(out, { recursive: true });
   const playwright = require(process.env.POPPY_TEST_PLAYWRIGHT || 'playwright');
-  const selected = FAST ? pictures : tests;
+  const selected = process.env.HEADER_ONLY === '1' ? [about] : FAST ? pictures : tests;
   const report = { mode: FAST ? 'fast' : 'full', finished: false, browsers: {}, passed: 0, failed: 0, notRun: 0, tests: [] };
   const save = () => {
     const count = outcome => report.tests.filter(test => test.outcome === outcome).length;
