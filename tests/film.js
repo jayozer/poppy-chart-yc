@@ -15,6 +15,7 @@ ctx.imageSmoothingQuality='high';
 const ivory='#fff9e9', gold='#ebdcbc', mint='#ade9da';
 const smooth=(t,a,b)=>T.MathUtils.smoothstep(t,a,b);
 const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
+renderer.setPixelRatio(1.5);
 renderer.setSize(W,stageH,false);
 renderer.setClearColor(0,0);
 const camera=new T.OrthographicCamera(-1,1,1,-1,.1,55);
@@ -65,25 +66,36 @@ function layer(alpha,draw) {
 function model(subject,scale,pitch,yaw,roll=0,dx=0,dy=0) {
   for (const child of pivot.children) child.visible=(child===subject.group);
   pivot.rotation.set(pitch,yaw,roll,subject===molar?'XYZ':'YXZ');
+  // Keep the roots and the chewing surface in frame throughout the pitch.
+  if (subject===molar) {
+    pivot.updateMatrixWorld();
+    const box=new T.Box3().setFromObject(molar.group,true);
+    const {x,y}=box.getCenter(new T.Vector3());
+    const size=box.getSize(new T.Vector3());
+    scale=Math.min(scale,745/size.y,830/size.x);
+    dx=-x*scale;
+    dy=y*scale;
+  }
   Object.assign(camera,{left:(-cx-dx)/scale,right:(cx-dx)/scale,
     top:(stageH/2+dy)/scale,bottom:(-stageH/2+dy)/scale});
   camera.updateProjectionMatrix();
   renderer.render(scene,camera);
-  ctx.drawImage(renderer.domElement,0,cy-stageH/2);
+  ctx.drawImage(renderer.domElement,0,cy-stageH/2,W,stageH);
 }
+const revealAt=t=>23+26*smooth(t,-.15,2.84);
 function canine(t) {
-  const reveal=56*smooth(t,.15,2.86);
+  const reveal=revealAt(t);
   const progress=growthAt(t);
   const close=smooth(t,2.9,6.3)-smooth(t,9.9,11.97);
   section.grow(progress);
   optics.aperture.value=-.12+reveal*.019+Math.pow(reveal*.01,4)*1.58;
   optics.reveal.value=reveal*.01;
   const yaw=-.46+.48*smooth(t,-.6,5.6)-.34*smooth(t,6,12.4);
-  model(section,218+10*smooth(t,0,3.4)+35*close,.21-.13*close,yaw,-.065+.06*close,-close*42);
+  model(section,205+9*smooth(t,0,3.4)+19*close,.21-.13*close,yaw,-.065+.06*close,-close*7);
 }
 function arch(t) {
   const u=smooth(t,11.35,15.6);
-  model(arches,(826-70*u)/arches.box.size.y,-.09+.18*u,-.44+.88*u,.045-.09*u);
+  model(arches,(778-36*u)/arches.box.size.y,-.09+.18*u,-.44+.88*u,.045-.09*u);
 }
 function detail(t) {
   const u=smooth(t,14.6,17.32);
@@ -141,7 +153,7 @@ function type(t) {
   ctx.drawImage(flower,cx-45,29,90,90);
   for(const [a,b,first,second] of [
     [-1,3.97,'Where’s my','grown-up tooth?'],
-    [3.97,6.16,'The baby root','gets shorter.'],
+    [3.97,6.16,'The baby tooth’s','root shortens.'],
     [6.16,8.65,'The baby tooth','comes loose.'],
     [8.65,12,'The new tooth','takes its place.'],
     [12,21,'Beneath','the Gumline']
@@ -149,12 +161,15 @@ function type(t) {
     const enter=smooth(t,a-.04,a+.22), exit=smooth(t,b-.22,b+.04);
     layer(enter*(1-exit),()=>title(first,second,18*(1-enter-exit)));
   }
-  layer(1-smooth(t,3.72,3.99),()=>track('Surface','Beneath',.56*smooth(t,.15,2.86)));
+  layer(1-smooth(t,3.72,3.99),()=>track('Surface','Beneath',revealAt(t)/100));
   layer(smooth(t,3.99,4.24)-smooth(t,11.75,12),()=>track('Baby','Permanent',growthAt(t)));
   layer(smooth(t,12,12.35),()=>{
-    ctx.font='500 39px "Helvetica Neue", Arial, sans-serif';
+    ctx.font='500 42px "Helvetica Neue", Arial, sans-serif';
+    ctx.fillStyle=ivory;
+    ctx.fillText('Explore in 3D',cx,1216);
+    ctx.font='32px "Helvetica Neue", Arial, sans-serif';
     ctx.fillStyle=mint;
-    ctx.fillText('Explore all 48 teeth in 3D',cx,1235);
+    ctx.fillText('jayozer.github.io/poppy-chart-yc',cx,1270);
   });
 }
 export function drawFrame(t) {
@@ -166,5 +181,5 @@ export function drawFrame(t) {
   layer(b-c,()=>detail(t));
   layer(c,()=>end(t));
   type(t);
-  return canvas.toDataURL('image/jpeg',.971);
+  return canvas.toDataURL('image/jpeg',.951);
 }

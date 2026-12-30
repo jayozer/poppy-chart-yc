@@ -37,8 +37,10 @@ function setReveal(amount) {
   slider.value=String(reveal);
   slider.style.setProperty('--at',reveal+'%');
   slider.setAttribute('aria-valuetext',reveal===0?'Surface':reveal===100?'Fully revealed':reveal+' percent revealed');
-  optics.reveal.value=reveal/100;
-  optics.aperture.value= radius(reveal);
+  // Keep the opening smooth between the slider’s whole-number ticks.
+  const exact=clamp(amount,0,100);
+  optics.reveal.value=exact/100;
+  optics.aperture.value=radius(exact);
   renderSoon();
 }
 function setGrowth(amount) {
@@ -52,7 +54,7 @@ function setGrowth(amount) {
     chapter=step;
     const lines=[
       'Start under the baby canine. Slide to follow the permanent tooth.',
-      'The baby root is gradually resorbed. Space opens above the new crown.',
+      'The baby tooth’s root gets shorter, making room for the new crown.',
       'The baby tooth loosens and falls out. The new crown is still below.',
       'The permanent canine emerges. Its root is still developing.',
       'The permanent canine now fills the space. Slide back to reverse.'
@@ -420,7 +422,7 @@ function seek(t){
   }
   const still=reduced();
   if(part===0){
-    setReveal(still?(t<2?0:60):60*smooth((t-.35)/3.15));
+    setReveal(still?(t<2?0:57):57*smooth((t-.35)/3.15));
     if(!still) yaw=-.38+.45*smooth(t/4);
   }
   if(part===1){
