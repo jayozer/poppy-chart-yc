@@ -168,39 +168,43 @@ function selectCanine(t) {
   layer(1-smooth(p,.25,.97),()=>solo(molar,left));
 
   const right=close(adult,t);
-  const arc=(1-p)*(1-.34*p);
+  // Move clear of the neighbouring map teeth before the crown gets large.
+  const arc=(1-p)*(1-.34*p-.49*p*(1-p)**3);
   right.x+=(pickX-cx-nearX)*arc;
   right.y+=(pickY-cy)*(1-p)**2;
   right.scale*=.07+.93*p;
-  layer(smooth(p,0,.27),()=>solo(adult,right));
+  layer(smooth(p,.035,.30),()=>solo(adult,right));
 }
-function locator(t) {
-  const change=smooth(t,pickFrom+.06,pickFrom+.46);
-  // Mix only the selection paint. Static parts of the miniature stay opaque.
-  const map=change===0 ? maps['19'].image : maps['27'].image;
-  if(change>0 && change<1) {
-    paint.clearRect(0,0,blend.width,blend.height);
-    paint.globalAlpha=1-change;
-    paint.drawImage(maps['19'].image,0,0);
-    paint.globalAlpha=change;
-    paint.drawImage(maps['27'].image,0,0);
-  }
-  ctx.drawImage(change>0 && change<1 ? blend : map,mapX-mapW/2,mapY-mapH/2,mapW,mapH);
-  for (const [id,name,opacity] of [['19','First molar',1-smooth(t,16.05,16.34)],['27','Canine',smooth(t,16.34,16.63)]]) {
-    layer(opacity,()=>{
-      ctx.font='62px Georgia, serif';
-      ctx.fillStyle='#ffe0a7';
-      ctx.fillText(id,mapX,mapY+20);
-      ctx.font='500 35px "Helvetica Neue", Arial, sans-serif';
-      ctx.fillStyle=ivory;
-      ctx.fillText(name,mapX,971);
-    });
-  }
-  ring(pickX,pickY,28,(t-pickFrom+.22)/.74);
-}
+// Mix the two map images with complementary weights so the unselected
+// crowns stay at the same brightness while the gold highlight moves.
 const blend=maps['19'].image.cloneNode();
 const paint=blend.getContext('2d');
 paint.globalCompositeOperation='lighter';
+function mapImage(amount) {
+  if(amount===0) return maps['19'].image;
+  if(amount===1) return maps['27'].image;
+  paint.clearRect(0,0,blend.width,blend.height);
+  paint.globalAlpha=1-amount;
+  paint.drawImage(maps['19'].image,0,0);
+  paint.globalAlpha=amount;
+  paint.drawImage(maps['27'].image,0,0);
+  return blend;
+}
+function locator(t) {
+  const selection=pickFrom+.26;
+  const map=mapImage(smooth(t,selection-.20,selection+.20));
+  ctx.drawImage(map,mapX-mapW/2,mapY-mapH/2,mapW,mapH);
+  const first=t<selection;
+  layer(smooth(Math.abs(t-selection),0,.24),()=>{
+    ctx.font='62px Georgia, serif';
+    ctx.fillStyle='#ffe0a7';
+    ctx.fillText(first?'19':'27',mapX,mapY+20);
+    ctx.font='500 35px "Helvetica Neue", Arial, sans-serif';
+    ctx.fillStyle=ivory;
+    ctx.fillText(first?'First molar':'Canine',mapX,971);
+  });
+  ring(pickX,pickY,28,(t-pickFrom+.22)/.74);
+}
 function explore(t) {
   if(t<outFrom||t>=backTo) jaw(t);
   else if(t<outTo) travel(molar,t,outFrom,outTo,false);
