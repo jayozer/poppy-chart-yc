@@ -274,7 +274,7 @@ function type(t) {
     layer(smooth(t,14.3,14.55),()=>ctx.fillText('Explore in 3D',cx,1216));
     ctx.font='32px "Helvetica Neue", Arial, sans-serif';
     ctx.fillStyle=mint;
-    ctx.fillText('jayozer.github.io/poppy-chart-yc',cx,1270);
+    ctx.fillText('beneath-the-gumline.acrobat.chatgpt.site',cx,1270,W-96);
   });
 }
 export function drawFrame(t) {
