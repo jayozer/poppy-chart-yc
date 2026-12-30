@@ -326,7 +326,7 @@ const growth = {
 };
 async function tourChapters(visitor){
   const {page}=visitor;
-  for (const [name,time,view] of [['switch',8.4,'grow'],['molar',18.7,'focus']]){
+  for (const [name,time,view] of [['switch',7.3,'grow'],['molar',18.7,'focus']]){
     await page.goto(new URL('?t='+time,page.url()).href);
     await page.waitForSelector('body[data-ready=true]');
     await visitor.expect({view});
@@ -754,7 +754,8 @@ async function main() {
   if (report.failed || report.notRun) process.exitCode = 1;
 }
 
-main().catch(error => {
+module.exports = {serve, LAUNCH};
+if (require.main === module) main().catch(error => {
   console.error(text(error));
   process.exitCode = 1;
 });

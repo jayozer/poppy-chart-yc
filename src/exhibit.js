@@ -2,6 +2,7 @@ import * as T from '../vendor/three.module.min.js';
 import {bounds,dispose,mouth,pair,rows,sequence,specimen,tooth} from './model.js';
 import {newOptics} from './optics.js';
 import {createScore} from './music.js';
+import {growthAt} from './timeline.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('stage'), slider = $('reveal'), body = document.body;
@@ -41,18 +42,20 @@ function setReveal(amount) {
   renderSoon();
 }
 function setGrowth(amount) {
-  growth=clamp(Math.round(amount),0,100);
-  $('age').value=String(growth);
-  $('age').style.setProperty('--at',growth+'%');
+  // The model keeps the exact amount. Only the slider shows whole steps.
+  growth=clamp(amount,0,100);
+  const shown=String(Math.round(growth));
+  $('age').value=shown;
+  $('age').style.setProperty('--at',shown+'%');
   const step=growth<15?0:growth<44?1:growth<60?2:growth<90?3:4;
   if (step!==chapter) {
     chapter=step;
     const lines=[
-      'Start under the baby canine. Slide forward to follow the permanent tooth into place.',
-      'The root of the baby tooth is gradually resorbed. Watch the space open above the new crown.',
-      'The baby tooth loosens and falls out. The new crown is still below the gumline.',
-      'The permanent canine emerges. Its root continues to develop below the gum.',
-      'The permanent canine now occupies the space. Slide back to trace the change in reverse.'
+      'Start under the baby canine. Slide to follow the permanent tooth.',
+      'The baby root is gradually resorbed. Space opens above the new crown.',
+      'The baby tooth loosens and falls out. The new crown is still below.',
+      'The permanent canine emerges. Its root is still developing.',
+      'The permanent canine now fills the space. Slide back to reverse.'
     ];
     text('Lower right canine  ·  R to 27','Room','to grow',lines[chapter],'Drag to move through time');
     $('age').setAttribute('aria-valuetext',lines[chapter]);
@@ -407,7 +410,7 @@ function toggleTour(){
 }
 // Time is absolute. No autoplay, no unbounded animation loop.
 function seek(t){
-  const part=t<5?0:t<11?1:t<15?2:t<19?3:4;
+  const part=t<4?0:t<12?1:t<15?2:t<19?3:4;
   if(tour.part!==part){
     tour.part=part;
     if(part===0||part===4) show('pair');
@@ -417,14 +420,14 @@ function seek(t){
   }
   const still=reduced();
   if(part===0){
-    setReveal(still?(t<2?0:60):60*smooth((t-.45)/3.75));
-    if(!still) yaw=-.38+.45*smooth(t/5);
+    setReveal(still?(t<2?0:60):60*smooth((t-.35)/3.15));
+    if(!still) yaw=-.38+.45*smooth(t/4);
   }
   if(part===1){
-    setGrowth(still?Math.min(100,Math.floor((t-5)/1.15)*24):100*smooth((t-5.2)/5.2));
-    if(!still) yaw=.07-.42*smooth((t-5)/6);
+    setGrowth(100*growthAt(t,still));
+    if(!still) yaw=.07-.42*smooth((t-4)/8);
   }
-  if(part===2&&!still) yaw=-.22+.44*smooth((t-11)/4);
+  if(part===2&&!still) yaw=-.165+.33*smooth((t-12)/3);
   if(part===3&&still&&t>=17){
     pitch=Math.PI/2; yaw=0; zoom=1.32;
     crownText(true);

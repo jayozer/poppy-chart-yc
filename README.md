@@ -2,7 +2,7 @@
 
 Where does a grown-up tooth wait?
 
-[**Open the 3D exhibit**](https://jayozer.github.io/poppy-chart-yc/) · [Follow the canine](https://jayozer.github.io/poppy-chart-yc/?t=8.4) · [Look down at a molar](https://jayozer.github.io/poppy-chart-yc/?t=18.7)
+[**Open the 3D exhibit**](https://jayozer.github.io/poppy-chart-yc/) · [Follow the canine](https://jayozer.github.io/poppy-chart-yc/?t=7.3) · [Look down at a molar](https://jayozer.github.io/poppy-chart-yc/?t=18.7)
 
 [![A window through the gum reveals a permanent canine beneath a baby tooth.](cover.jpg)](https://jayozer.github.io/poppy-chart-yc/)
 
