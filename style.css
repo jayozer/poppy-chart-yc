@@ -152,3 +152,8 @@ body[data-view=grow] h1{font-size:min(5.9vw,9vh)}
 @media(max-width:570px){#crownView{right:10px;top:4px;font-size:12px;min-height:34px;padding:0 11px}}
 @media(max-width:370px){#tour{font-size:12px;gap:5px;padding:0 9px}#kicker{font-size:9px;gap:4px}#kicker:before{width:10px}}
 @media(min-width:771px) and (max-width:945px){nav button{font-size:13px;gap:5px} #spin{min-width:0}select{min-width:0;max-width:25vw}}
+
+body[data-ready="error"]{height:auto;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+body[data-ready="error"] img{max-height:68svh;max-width:100%;border-radius:14px}
+body[data-ready="error"] p{text-align:center;max-width:36em}
+body[data-ready="error"] button{padding:0 20px;background:var(--paper);border-radius:24px;color:#10282e}

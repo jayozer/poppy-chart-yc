@@ -418,6 +418,10 @@ function seek(t){
     if(!still) yaw=.07-.42*smooth((t-5)/6);
   }
   if(part===2&&!still) yaw=-.22+.44*smooth((t-11)/4);
+  if(part===3&&still&&t>=17){
+    pitch=Math.PI/2; yaw=0; zoom=1.32;
+    crownText(true);
+  }
   if(part===3&&!still){
     pitch=.22+1.28*smooth((t-15)/2.6);
     yaw=.44+.40*smooth((t-15)/4);
@@ -448,6 +452,15 @@ async function start(){
 }
 start().catch(error=>{
   console.error(error);
-  $('loading').textContent='The 3D view needs WebGL 2. Try a current browser with hardware acceleration enabled.';
+  const still = document.createElement('img');
+  still.src='./cover.jpg';
+  still.alt='A cutaway showing the permanent canine directly beneath the baby tooth.';
+  const note = document.createElement('p');
+  note.setAttribute('role','alert');
+  note.textContent='The interactive view could not load. Check your connection and try a browser with WebGL 2 enabled.';
+  const retry=document.createElement('button');
+  retry.textContent='Try again';
+  retry.onclick=()=>location.reload();
   body.dataset.ready='error';
+  body.replaceChildren(still,note,retry);
 });

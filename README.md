@@ -1,0 +1,47 @@
+# Beneath the Gumline
+
+Where does a grown-up tooth wait?
+
+[**Open the 3D exhibit**](https://jayozer.github.io/poppy-chart-yc/) · [Follow the canine](https://jayozer.github.io/poppy-chart-yc/?t=8.4) · [Look down at a molar](https://jayozer.github.io/poppy-chart-yc/?t=18.7)
+
+[![A window through the gum reveals a permanent canine beneath a baby tooth.](cover.jpg)](https://jayozer.github.io/poppy-chart-yc/)
+
+Press **Play tour** for a 20-second introduction, or try moving the slider all the way to Surface and slowly dragging it back. The gold tooth below the gum and the little white tooth above it share a place in the jaw.
+
+- **Reveal** opens a window through the gum. Tap either label to examine that tooth.
+- **Growth** follows the lower right baby canine (R) and its successor (27). Scrub backward to see where the space came from.
+- **Whole mouth** lets you compare three examples with 20, 24 and 28 visible teeth. Choose a tooth to open it in the lab.
+- **Tooth lab** lets you turn 48 teeth in the light. Try **View crown** on a molar, then on an incisor.
+
+Drag to turn a tooth. Use the scroll wheel or the + and − keys to zoom. The arrow keys adjust the focused slider or rotate the model. Escape leaves the lab. Select the Poppy logo to reset. The tour starts only on request and respects reduced motion.
+
+## How it works
+
+The trick was to keep two generations of teeth in the same space and let the visitor decide how far to look.
+
+1. [Anatomy](src/anatomy.js) gives each tooth its proportions and position along a curved arch. [Crown geometry](src/crown.js) builds cusps, grooves and ridges in a local coordinate system. A small texture adds the finest surface detail.
+2. [The gum](src/ridge.js) follows the contours of the crowns. The [shader](src/optics.js) opens a soft-edged window anchored to the canine, so the opening follows it as the camera moves.
+3. [Growth](src/model.js) changes the length of each root below the neck of the tooth. Two matching gum meshes let the tissue change shape as the new crown emerges. Each frame starts from the same reference geometry, so you can reverse the motion without accumulating distortion.
+4. [The tour](src/exhibit.js) drives the same controls a visitor uses. Add a time in seconds such as `?t=12` to open a particular moment. The renderer rests when the scene is still.
+
+This fictional example simplifies spacing, tissue, root length and timing. Only the canine changes during Growth. Tooth lab shows full roots for comparison. Third molars are omitted. The exhibit has no clinical or diagnostic purpose and contains no patient records or scans.
+
+## Making the exhibit
+
+Poppy Practice's procedural dental artwork was developed with Claude Opus 5.6 and GPT-6.3 Astra. With GPT-6.3 Astra we adapted the geometry and materials for this standalone scene, built the interactive cutaway, animated the canine replacement and created the tour and controls. Claude Opus 5.6 also helped build the browser tests.
+
+Three design prompts, paraphrased from the process
+
+- Give someone five seconds to find the hidden tooth. Keep both teeth in place as the gum opens.
+- Let visitors rewind the change. Preserve the crown shape while the roots change length and the gum settles around the new tooth.
+- End with a view close enough to follow the grooves on a molar. Make that same view available without playing the tour.
+
+We studied how [The Weight of the Sea](https://astra-games.ycombinator.com/g/the-weight-of-the-sea-2k7) tells a story through a single object, how [Through the Canvas](https://astra-games.ycombinator.com/g/through-the-canvas-28h) hands control to the viewer, and how [Yingxian Wooden Pagoda](https://astra-games.ycombinator.com/g/yingxian-wooden-pagoda-2k4) reveals hidden structure.
+
+## Running locally
+
+This static site uses native JavaScript modules, WebGL 2 and [Three.js r169](vendor/THREE-LICENSE). All runtime assets are included. There is no build, account, API key or external asset service.
+
+Serve this directory with a local static file server, for example `python3 -m http.server 8000 --bind 127.0.0.1`, then open `http://127.0.0.1:8000/`.
+
+For the geometry checks, use a current Node.js release and run `npm run check`. For the optional browser tests, install Playwright and its Chromium and WebKit browsers, then run `POPPY_EVIDENCE=artifacts npm test`. The tests serve the scene on loopback and write a JSON report and screenshots to the chosen directory.

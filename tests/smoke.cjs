@@ -294,7 +294,25 @@ const growth = {
     await visitor.expect({view:'pair',reveal:visitor.rest.reveal});
   }
 };
+async function tourChapters(visitor){
+  const {page}=visitor;
+  for (const [name,time,view] of [['switch',8.4,'grow'],['molar',18.7,'focus']]){
+    await page.goto(new URL('?t='+time,page.url()).href);
+    await page.waitForSelector('body[data-ready=true]');
+    await visitor.expect({view});
+    await visitor.shot('desktop-'+name);
+  }
+  await visitor.expect({view:'focus',tooth:'19'});
+  const top=await visitor.settle();
+  assert.equal(await page.locator('#crownView').getAttribute('aria-pressed'),'true');
+  await visitor.press('#crownView');
+  await visitor.sceneChangedFrom(top,'return to side view');
+  const side=await visitor.settle();
+  await visitor.press('#crownView');
+  await visitor.sceneChangedFrom(side,'view crown');
+}
 const tests = [
+  {name:'open tour chapters and turn a molar crown up',layout:'desktop',run:tourChapters},
   growth,
   {
     name: 'desktop at rest', layout: 'desktop',
@@ -397,6 +415,10 @@ const tests = [
       await visitor.expect({ view: 'mouth' });
       await visitor.sceneChangedFrom(before, 'whole mouth');
       await visitor.shot('desktop-mouth');
+      for (const [phase,n] of [['primary',20],['permanent',28],['mixed',24]]) {
+        await visitor.press('[data-phase='+phase+']');
+        assert.equal(await visitor.page.locator('#kicker').textContent(),n+' teeth shown');
+      }
       await visitor.press('#home');
       await visitor.expect({ view: 'pair', reveal: visitor.rest.reveal });
       await visitor.shot('desktop-reset');
@@ -484,11 +506,7 @@ const pictures = [
       await visitor.press('#whole');
       await visitor.expect({ view: 'mouth' });
       await visitor.shot('desktop-mouth');
-      for (const [name,time] of [['switch',8.4],['molar',18.7]]){
-        await visitor.page.goto(new URL('?t='+time,visitor.page.url()).href);
-        await visitor.page.waitForSelector('body[data-ready=true]');
-        await visitor.shot('desktop-'+name);
-      }
+      await tourChapters(visitor);
     },
   },
   { name: 'mobile picture', layout: 'mobile', async run(visitor) {
