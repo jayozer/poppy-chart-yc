@@ -345,11 +345,13 @@ const about = {
   name: 'about the illustration and responsive header', layout:'desktop',
   async run(visitor) {
     const {page} = visitor;
-    assert.doesNotMatch(await page.locator('body').innerText(), /illustrative anatomy|fictional example/i);
+    assert.equal(await page.title(), 'Beneath the Gumline');
+    assert.doesNotMatch(await page.locator('body').innerText(), /illustrative anatomy|fictional example|Poppy Kids|Poppy Practice/i);
     await visitor.shot('desktop-rest');
     await visitor.press('#about');
     assert.ok(await page.locator('#info').isVisible());
     assert.match(await page.locator('#scope').innerText(), /fictional example/i);
+    assert.equal(await page.locator('#info a[href="https://www.poppykidsdental.com/"]').innerText(), 'Poppy Kids Pediatric Dentistry');
     await visitor.shot('desktop-about', {settle:false});
     await page.keyboard.press('Escape');
     assert.ok(await page.locator('#info').isHidden());
@@ -373,6 +375,7 @@ const about = {
     }
     await visitor.press('#about');
     await visitor.shot('mobile-about',{settle:false});
+    await visitor.reachable('#info > a');
     await visitor.press('#info button');
     assert.ok(await page.locator('#info').isHidden());
   }
@@ -621,6 +624,7 @@ const tests = [
 ];
 
 const pictures = [
+  about,
   growth,
   {
     name: 'desktop pictures', layout: 'desktop',
@@ -700,7 +704,7 @@ async function main() {
   assert.ok(out, 'Set POPPY_EVIDENCE to a folder for the pictures and results.');
   fs.mkdirSync(out, { recursive: true });
   const playwright = require(process.env.POPPY_TEST_PLAYWRIGHT || 'playwright');
-  const selected = process.env.HEADER_ONLY === '1' ? [about] : FAST ? pictures : tests;
+  const selected = FAST ? pictures : tests;
   const report = { mode: FAST ? 'fast' : 'full', finished: false, browsers: {}, passed: 0, failed: 0, notRun: 0, tests: [] };
   const save = () => {
     const count = outcome => report.tests.filter(test => test.outcome === outcome).length;

@@ -13,7 +13,7 @@ Press **Play tour** for a 20-second introduction, or try moving the slider all t
 - **Whole mouth** lets you compare three examples with 20, 24 and 28 visible teeth. Choose a tooth to open it in the lab.
 - **Tooth lab** lets you turn 48 teeth in the light. Try **View crown** on a molar, then on an incisor.
 
-Drag to turn a tooth. Use the scroll wheel or the + and − keys to zoom. The arrow keys adjust the focused slider or rotate the model. Escape leaves the lab. Select the Poppy logo to reset. The tour starts only on request and respects reduced motion.
+Drag to turn a tooth. Use the scroll wheel or the + and − keys to zoom. The arrow keys adjust the focused slider or rotate the model. Escape leaves the lab. Select the poppy flower to reset. Open the information button for the model notes and credits. The tour starts only on request and respects reduced motion.
 
 ## Room to Grow
 
@@ -36,7 +36,7 @@ This fictional example simplifies spacing, tissue, root length and timing. Only 
 
 ## Making the exhibit
 
-Poppy Practice's procedural dental artwork was developed with Claude Opus 5.6 and GPT-6.3 Astra. With GPT-6.3 Astra we adapted the geometry and materials for this standalone scene, built the interactive cutaway, animated the canine replacement and created the tour and controls. Claude Opus 5.6 also helped build the browser tests.
+This standalone exhibit is from [Poppy Kids Pediatric Dentistry](https://www.poppykidsdental.com/). We developed the original procedural dental artwork with Claude Opus 5.6 and GPT-6.3 Astra. With GPT-6.3 Astra we adapted the geometry and materials for this standalone scene, built the interactive cutaway, animated the canine replacement and created the tour and controls. Claude Opus 5.6 also helped build the browser tests.
 
 Three design prompts, paraphrased from the process
 
