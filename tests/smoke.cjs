@@ -356,6 +356,8 @@ const about = {
     await visitor.expect({view:'pair',reveal:visitor.rest.reveal});
     for(const [width,height] of [[1024,768],[820,760],[771,650],[768,1024],[390,844],[320,640]]){
       await page.setViewportSize({width,height});
+      // The ResizeObserver requests one render to reproject the tooth labels.
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       await visitor.fits();
       const overlaps=await page.evaluate(()=>{
         const logo=document.querySelector('#home img');

@@ -22,9 +22,9 @@ button:hover,a:hover{color:white}
 svg:not(#leaders){width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 header{display:flex;align-items:center;justify-content:space-between;margin:0 var(--edge);position:relative;z-index:3}
 header{height:clamp(84px,11svh,122px);border-bottom:1px solid #dae5e51c}
-#home{font:normal 29px/1 var(--serif);letter-spacing:-.045em;gap:2px;margin-left:-8px}
-#home span{display:grid;gap:6px}
-#home small{font:600 9px/1 "Helvetica Neue",sans-serif;text-transform:uppercase;letter-spacing:.135em;color:var(--mint)}
+#home{margin-left:-10px;border-radius:50%}
+#home img{width:clamp(62px,8.5svh,78px);height:auto}
+#home:hover img{filter:brightness(1.12)}
 nav{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:clamp(16px,2.25vw,46px);height:100%}
 nav button{height:100%;padding:0 2px;position:relative;font-size:14px;font-weight:500;color:#aac1c3}
 nav button[aria-pressed=true]{color:var(--mint)}
@@ -97,12 +97,12 @@ dialog{max-height:90svh;overscroll-behavior:contain}
 @media(max-width:480px){dialog{padding:24px}dialog h2{font-size:26px}dialog p{font-size:14px;line-height:1.45}dialog h3{margin-top:16px}}
 a{color:var(--mint);text-underline-offset:4px}
 body[data-view=focus] h1{font-size:clamp(48px,min(5.6vw,9vh),100px)}
-@media(max-width:1020px){#home{font-size:24px}#home img{width:50px;height:50px}#home small{font-size:8px;letter-spacing:.09em}:is(#lens,#timeline){gap:12px}.tools{gap:12px}main{grid-template-columns:37% minmax(0,1fr)}.copy{padding-left:0}h1{font-size:6.8vw}#description{font-size:16px}}
+@media(max-width:1020px){:is(#lens,#timeline){gap:12px}.tools{gap:12px}main{grid-template-columns:37% minmax(0,1fr)}.copy{padding-left:0}h1{font-size:6.8vw}#description{font-size:16px}}
 @media(max-width:770px), (orientation:portrait) and (max-width:1100px){
   :root{--edge:5vw}
   body{min-height:675px;background:radial-gradient(ellipse 80% 47% at 50% 57%,#255157 0%,#143137 51%,#07191e 100%)}
   header{height:104px;align-items:flex-start;padding-top:8px}
-  #home{font-size:24px;gap:1px;margin-left:-6px}#home img{width:44px;height:44px}#home small{display:none}
+  #home{margin:-6px 0 0 -7px}#home img{width:51px}
   nav{bottom:0;width:100%;gap:0;justify-content:space-between;height:47px;max-width:500px}
   nav button{font-size:13px;gap:6px}
   nav button svg:not(#leaders){width:16px;height:16px}
@@ -125,7 +125,7 @@ body[data-view=focus] h1{font-size:clamp(48px,min(5.6vw,9vh),100px)}
 }
 @media(max-width:370px){nav button svg{display:none}#ages button{padding:0 8px} #kicker{letter-spacing:.09em}}
 @media(max-height:600px) and (min-width:771px) and (orientation:landscape){
-  body{min-height:390px}header{height:58px}.tools{margin-bottom:0;min-height:50px}
+  body{min-height:390px}header{height:58px}#home img{width:54px}.tools{margin-bottom:0;min-height:50px}
   h1,body[data-view=focus] h1{font-size:min(8.5vh,6vw)}.copy{padding-bottom:0}#tour{min-height:42px;margin-top:16px}#description{font-size:14px}
   #gesture{display:none}
 }
@@ -183,7 +183,6 @@ body[data-ready="error"] button{padding:0 20px;background:var(--paper);border-ra
   nav button svg:not(#leaders){display:none}
 }
 @media(max-width:450px){
-  #home{font-size:clamp(19px,5.9vw,24px)}#home img{width:39px;height:39px}
   .utils{gap:2px}
   #kicker{max-width:calc(100% - 130px)}
   #music{padding:0 10px;font-size:12px;gap:5px}
