@@ -17,6 +17,7 @@
 <body data-view="pair">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.8Q6 2.4 8.1 3.6l13 7.3q1.9 1.1 0 2.2L8.1 20.4Q6 21.6 6 19.2Z"/></symbol>
+    <symbol id="note" viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5" fill="currentColor"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5" fill="currentColor"/></symbol>
     <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M7 5v14m10-14v14"/></symbol>
     <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
     <symbol id="collapse" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
@@ -36,6 +37,11 @@
       <button id="focus" aria-pressed="false"><svg><use href="#root"/></svg>Tooth lab</button>
     </nav>
     <div class="utils">
+      <button id="music" aria-label="Music" aria-pressed="false" data-state="off">
+        <svg aria-hidden="true"><use href="#note"/></svg>
+        <i aria-hidden="true"><b></b><b></b><b></b><b></b></i>
+        <span>Music</span>
+      </button>
       <button class="circle" id="about" title="About this exhibit" aria-label="About this exhibit"><svg><circle cx="12" cy="12" r="9"/><path d="M11 11h1v5m-1 0h2m-1-8v-.3"/></svg></button>
       <button class="circle" id="fullscreen" title="Enter full screen" aria-label="Enter full screen"><svg><use href="#expand"/></svg></button>
     </div>
@@ -47,7 +53,7 @@
         <h1 id="title">Beneath<br><em>the Gumline</em></h1>
         <p id="description">A permanent tooth is already taking shape beneath a baby tooth. Drag to see how the two fit together.</p>
       </div>
-      <button id="tour"><svg><use href="#play"/></svg><span>Play tour</span><small>0:20</small></button>
+      <button id="tour"><svg><use href="#play"/></svg><span>Play tour</span><svg class="tour-note" aria-hidden="true"><use href="#note"/></svg><small>0:20</small></button>
     </section>
     <section class="viewer" aria-label="Interactive anatomy">
       <div class="field">
@@ -100,6 +106,7 @@
     <h2 id="aboutTitle">About the exhibit</h2>
     <p>This is an illustration of two generations of teeth. A child’s own timing and anatomy will vary. The cutaway simplifies spacing, surrounding tissue and root lengths. Growth follows just the one canine and compresses time. Tooth lab shows a full-length root for comparison.</p>
     <p>Drag across the model or move the slider. Choose a tooth to turn it in the lab. Use the arrow keys to rotate and Escape to return. Switch between three example mouths to compare them.</p>
+    <p>The original score, <em>Room to Grow</em>, was made with OpenAI Sound. Play the tour to hear the opening or choose Music to listen while you explore.</p>
     <p>Made by Poppy Practice with Three.js and GPT-6.3 Astra. All shapes are generated from code. No scans or patient records are used.</p>
     <a href="https://github.com/jayozer/poppy-chart-yc" target="_blank" rel="noopener noreferrer">Explore the source ↗</a>
   </dialog>

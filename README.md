@@ -15,6 +15,14 @@ Press **Play tour** for a 20-second introduction, or try moving the slider all t
 
 Drag to turn a tooth. Use the scroll wheel or the + and − keys to zoom. The arrow keys adjust the focused slider or rotate the model. Escape leaves the lab. Select the Poppy logo to reset. The tour starts only on request and respects reduced motion.
 
+## Room to Grow
+
+The page opens in silence. **Play tour** plays the first 20 seconds of the original score. Use **Music** to mute it or bring it back without stopping the tour. Choose **Music** outside the tour for the full 64-second loop. Leaving the tab stops the sound.
+
+We made [Room to Grow](src/room-to-grow.mp3) with OpenAI Sound. The prompt paired a felt piano question with a higher marimba answer, like two generations talking. Strings arrive as the canine emerges. A celesta catches the light as the molar turns. The chord settles just before the next piano phrase at 20 seconds.
+
+Inspired by [Axel Delafosse’s guide to sound in 3D worlds](https://developers.openai.com/blog/how-to-make-your-3d-worlds-sound-better), the [Web Audio mix](src/music.js) gradually restores the bright upper harmonics as you reveal the hidden tooth. The music downloads only on request.
+
 ## How it works
 
 The trick was to keep two generations of teeth in the same space and let the visitor decide how far to look.

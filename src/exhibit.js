@@ -1,6 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
 import {bounds,dispose,mouth,pair,rows,sequence,specimen,tooth} from './model.js';
 import {newOptics} from './optics.js';
+import {createScore} from './music.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('stage'), slider = $('reveal'), body = document.body;
@@ -19,6 +20,8 @@ let target, stageW=0,stageH=0,raf=0,drag,highlight,playing=false;
 let growth=0, chapter=-1, rotating=null;
 const isSection=()=>view==='pair'||view==='grow';
 const tour={elapsed:0,started:0,part:-1}, duration=20;
+const score=createScore($('music'),$('tour'),
+  ()=>playing?Math.max(0,(performance.now()-tour.started)/1000):null,duration);
 const camera = new T.OrthographicCamera(-1,1,1,-1,.1,55);
 camera.position.z=22;
 const ray = new T.Raycaster(), scene = new T.Scene(), pivot=new T.Group();
@@ -243,6 +246,8 @@ function frame(now) {
     else renderSoon();
   }
   if (!stageW || !stageH || !target) return;
+  const light = view==='pair' ? reveal/100 : view==='grow' ? growth/100 : view==='mouth' ? .72 : .96;
+  score.reveal(light);
   fit();
   renderer.render(scene,camera);
   labels();
@@ -334,7 +339,7 @@ function listen(){
     button.title=full?'Leave full screen':'Enter full screen';
     button.setAttribute('aria-label',button.title);resize();
   });
-  document.addEventListener('click',e=>{if (!e.target.closest('#tour, #info')) cancelTour()},true);
+  document.addEventListener('click',e=>{if (!e.target.closest('#tour, #info, #music, #fullscreen')) cancelTour()},true);
   canvas.addEventListener('pointerdown',e=>{
     if (e.button!==0||!e.isPrimary) return;
     cancelTour();clearHover();
@@ -389,6 +394,7 @@ function tourLabel(){
 }
 function stopTour(done){
   playing=false;
+  score.stopTour(done);
   if(done){tour.elapsed=0;tour.part=-1}
   tourLabel();
 }
@@ -396,6 +402,7 @@ function cancelTour(){if(playing||tour.elapsed) stopTour(true)}
 function toggleTour(){
   if(playing) return stopTour(false);
   playing=true;tour.started=performance.now()-tour.elapsed*1000;
+  score.startTour();
   tourLabel();renderSoon();
 }
 // Time is absolute. No autoplay, no unbounded animation loop.

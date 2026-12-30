@@ -43,7 +43,7 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json',
   '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon',
-  '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.glb': 'model/gltf-binary',
+  '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg',
 };
 
 async function serve(root) {
@@ -274,6 +274,36 @@ class Visitor {
 
 const CONTROLS = ['#reveal', '#surface', '#beneath', '#whole', '#tour'];
 
+/** Opens the page again, noting requests for music and metering whatever reaches the speakers. */
+async function meter(visitor) {
+  const { page } = visitor;
+  const requests = [];
+  page.on('request', request => { if (new URL(request.url()).pathname.endsWith('.mp3')) requests.push(request.url()); });
+  await page.addInitScript(() => {
+    const { connect } = AudioNode.prototype;
+    AudioNode.prototype.connect = function (to, ...rest) {
+      if (to instanceof AudioDestinationNode) {
+        if (window.smokeMeter?.context !== to.context) window.smokeMeter = new AnalyserNode(to.context);
+        connect.call(this, window.smokeMeter);
+      }
+      return connect.call(this, to, ...rest);
+    };
+  });
+  await visitor.open(new URL(page.url()).origin);
+  // A suspended meter keeps its last reading, so sound is a wave that changes between two readings.
+  const sound = () => page.evaluate(async () => {
+    const read = () => { const wave = new Float32Array(2048); window.smokeMeter?.getFloatTimeDomainData(wave); return wave; };
+    const before = read();
+    await new Promise(resolve => setTimeout(resolve, 100));
+    const change = Math.max(...read().map((value, i) => Math.abs(value - before[i])));
+    const [music, tour] = ['#music', '#tour'].map(id => document.querySelector(id));
+    return { change, state: music.dataset.state, music: music.ariaPressed, tour: tour.ariaPressed, left: tour.querySelector('small').textContent };
+  });
+  return { requests, sound };
+}
+const audible = now => now.music === 'true' && now.state === 'playing' && now.change > 1e-3;
+const silent = now => now.music === 'false' && now.state === 'off' && now.change < 1e-4;
+
 const growth = {
   name: 'follow the canine in both directions', layout:'desktop',
   async run(visitor) {
@@ -312,6 +342,70 @@ async function tourChapters(visitor){
   await visitor.sceneChangedFrom(side,'view crown');
 }
 const tests = [
+  {
+    name: 'music while exploring', layout: 'desktop',
+    async run(visitor) {
+      const { requests, sound } = await meter(visitor);
+      await visitor.press('#beneath');
+      await visitor.expect({ reveal: 100 });
+      assert.ok(silent(await sound()), 'There is music before anyone asks for it');
+      assert.deepEqual(requests, [], 'The music loads before anyone asks for it');
+      await visitor.press('#music');
+      visitor.result.details.music = await until(sound, audible, 'The music does not play');
+      for (const [control, view] of [['#whole', 'mouth'], ['#grow', 'grow']]) {
+        await visitor.press(control);
+        await visitor.expect({ view });
+        assert.equal((await sound()).state, 'playing', `${control} interrupted the music`);
+        await until(sound, audible, `The music is silent after ${control}`);
+      }
+      await visitor.shot('desktop-music');
+      await visitor.press('#music');
+      await until(sound, silent, 'The music does not turn off');
+      await visitor.press('#tour');
+      await until(sound, now => now.tour === 'true', 'The tour did not start');
+      await delay(1_000);
+      const muted = await sound();
+      assert.ok(silent(muted), `The tour turned muted music back on: ${JSON.stringify(muted)}`);
+      assert.equal(requests.length, 1, 'The music should load once');
+    },
+  },
+  {
+    name: 'music with the guided tour', layout: 'desktop',
+    async run(visitor) {
+      const { requests, sound } = await meter(visitor);
+      await visitor.press('#tour'); // It lasts 20 seconds, so there are no pictures here.
+      const start = await until(sound, audible, 'The tour plays no music');
+      for (const [wanted, problem] of [[silent, 'The music does not turn off'], [audible, 'The music does not come back']]) {
+        await visitor.press('#music');
+        assert.equal((await until(sound, wanted, `${problem} during the tour`)).tour, 'true', 'The music button stopped the tour');
+      }
+      await until(sound, now => now.tour === 'true' && now.left < start.left, 'The tour did not go on', 5_000);
+      await visitor.press('#tour');
+      await until(sound, now => now.tour === 'false' && silent(now), 'Pausing the tour did not stop the music');
+      await visitor.press('#tour');
+      await until(sound, now => now.tour === 'true' && audible(now), 'Resuming the tour did not resume the music');
+      await until(sound, now => now.tour === 'false' && silent(now), 'Tour did not finish quietly', 30_000);
+      assert.equal(requests.length, 1, 'The music should load once');
+    },
+  },
+  {
+    name: 'music on a phone', layout: 'mobile',
+    async run(visitor) {
+      const { page } = visitor;
+      const { sound } = await meter(visitor);
+      for (const [width, height] of [[390, 844], [320, 640]]) {
+        await page.setViewportSize({ width, height });
+        await visitor.press('#music');
+        await until(sound, audible, `A tap does not play the music at a width of ${width}`);
+        await visitor.fits();
+        const [home, music] = await Promise.all(['#home', '#music'].map(id => page.locator(id).boundingBox()));
+        assert.ok(home.x + home.width <= music.x, `The music button covers the logo at a width of ${width}`);
+        await visitor.shot(`mobile-${width}-music`);
+        await visitor.press('#music');
+        await until(sound, silent, `A tap does not turn the music off at a width of ${width}`);
+      }
+    },
+  },
   {name:'open tour chapters and turn a molar crown up',layout:'desktop',run:tourChapters},
   growth,
   {

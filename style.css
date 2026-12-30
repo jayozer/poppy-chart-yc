@@ -157,3 +157,35 @@ body[data-ready="error"]{height:auto;min-height:100svh;display:flex;flex-directi
 body[data-ready="error"] img{max-height:68svh;max-width:100%;border-radius:14px}
 body[data-ready="error"] p{text-align:center;max-width:36em}
 body[data-ready="error"] button{padding:0 20px;background:var(--paper);border-radius:24px;color:#10282e}
+
+#music{border:1px solid var(--line);border-radius:30px;color:#d3e2e1;font-size:13px;font-weight:500;gap:7px;padding:0 14px;min-height:38px;align-self:center;height:38px}
+#music:hover{background:#ffffff12}
+#music svg:not(#leaders){width:16px;height:16px}
+#music[aria-pressed=true]{color:var(--mint);border-color:#a6e5d966;background:#a6e5d914}
+#music i{display:none;align-items:center;gap:2px;width:16px;justify-content:center;height:16px}
+#music[aria-pressed=true] i{display:flex}
+#music[aria-pressed=true] svg:not(#leaders){display:none}
+#music b{height:7px;width:2px;background:currentColor;border-radius:2px}
+#music b:nth-child(2){height:14px;animation-delay:-.65s}
+#music b:nth-child(3){height:10px;animation-delay:-.38s}
+#music b:nth-child(4){height:6px;animation-delay:-.21s}
+#music[data-state=error]{color:#ffc991}
+#tour .tour-note:not(#leaders){width:14px;height:14px;margin-left:-4px}
+@media(prefers-reduced-motion:no-preference){
+  #music[aria-pressed=true] b{animation-name:levels;animation-iteration-count:infinite;animation-direction:alternate;animation-duration:.72s}
+  @keyframes levels{0%{transform:scaleY(.45)}45%{transform:scaleY(1.12)}100%{transform:scaleY(.7)}}
+}
+@media(max-width:1020px) and (min-width:771px) and (orientation:landscape){
+  #music{width:38px;padding:0}
+  #music span{display:none}
+  .utils{gap:2px}
+  nav button svg:not(#leaders){display:none}
+}
+@media(max-width:450px){
+  #home span{display:none}
+  .utils{gap:2px}
+  #kicker{max-width:calc(100% - 130px)}
+  #music{padding:0 10px;font-size:12px;gap:5px}
+  #tour .tour-note:not(#leaders){width:12px;height:12px;margin-left:0}
+}
+@media(max-width:370px){#tour{gap:4px;padding:0 7px}#tour>svg:first-child{display:none}}
