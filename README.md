@@ -56,7 +56,9 @@ For the geometry checks, use a current Node.js release and run `npm run check`. 
 
 ## Rendering the launch film
 
-The [portrait film](tests/film.js) uses the same 3D models and growth curve as the tour. With Playwright and Chromium installed, run `POPPY_EVIDENCE=artifacts/frames node tests/film.cjs` to render 600 frames at 1080 × 1350. Add `PROOF=1` to sample 20 moments in a separate folder. Each frame is calculated from its time in the score, so slower machines can render it without dropping frames.
+The [portrait film](tests/film.js) uses the same 3D models and growth curve as the tour. The last eight seconds use Explore’s [lift](src/lift.js) and [tooth map](src/tooth-map.js) to turn a molar, switch back to the grown-up canine and return it to the arch.
+
+With Playwright and Chromium installed, run `POPPY_EVIDENCE=artifacts/frames node tests/film.cjs` to render 600 frames at 1080 × 1350. Add `PROOF=1` to sample 20 moments in a separate folder. Each frame is calculated from its time in the score, so slower machines can render it without dropping frames.
 
 To assemble a 20-second MP4 with the included score, run this command with FFmpeg installed.
 
