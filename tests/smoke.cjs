@@ -271,7 +271,28 @@ class Visitor {
 
 const CONTROLS = ['#reveal', '#surface', '#beneath', '#whole', '#tour'];
 
+const growth = {
+  name: 'follow the canine in both directions', layout:'desktop',
+  async run(visitor) {
+    const {page} = visitor;
+    await visitor.press('#grow');
+    await visitor.expect({view:'grow'});
+    const before=await visitor.settle();
+    await visitor.press('#late');
+    await visitor.reachable('#adult');
+    await visitor.sceneChangedFrom(before,'growth');
+    assert.equal(await page.locator('#baby').isVisible(),false);
+    await visitor.shot('desktop-grown');
+    await page.locator('#age').focus();
+    await page.keyboard.press('Home');
+    await visitor.reachable('#baby');
+    assert.ok(changed(before,await visitor.settle())<.005,'Rewinding changed the starting geometry');
+    await visitor.press('#pair');
+    await visitor.expect({view:'pair',reveal:visitor.rest.reveal});
+  }
+};
 const tests = [
+  growth,
   {
     name: 'desktop at rest', layout: 'desktop',
     async run(visitor) {
@@ -444,6 +465,7 @@ const tests = [
 ];
 
 const pictures = [
+  growth,
   {
     name: 'desktop pictures', layout: 'desktop',
     async run(visitor) {
@@ -459,9 +481,20 @@ const pictures = [
       await visitor.press('#whole');
       await visitor.expect({ view: 'mouth' });
       await visitor.shot('desktop-mouth');
+      for (const [name,time] of [['switch',8.4],['molar',18.7]]){
+        await visitor.page.goto(new URL('?t='+time,visitor.page.url()).href);
+        await visitor.page.waitForSelector('body[data-ready=true]');
+        await visitor.shot('desktop-'+name);
+      }
     },
   },
-  { name: 'mobile picture', layout: 'mobile', run: visitor => visitor.shot('mobile-rest') },
+  { name: 'mobile picture', layout: 'mobile', async run(visitor) {
+    await visitor.shot('mobile-rest');
+    await visitor.press('#focus');
+    await visitor.page.selectOption('#teeth','7');
+    await visitor.shot('mobile-lateral');
+    await visitor.fits();
+  } },
 ];
 
 const text = error => stripVTControlCharacters(String(error?.message ?? error)).slice(0, 2_000);

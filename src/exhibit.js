@@ -15,7 +15,9 @@ const illustration = $('description').textContent;
 const initial = +slider.defaultValue;
 let view='pair', phase='mixed', choice='19', returnTo='pair';
 let reveal=initial, pitch=0, yaw=0, zoom=1;
-let target, pose, stageW=0,stageH=0,raf=0,drag,highlight,playing=false;
+let target, stageW=0,stageH=0,raf=0,drag,highlight,playing=false;
+let growth=0, chapter=-1;
+const isSection=()=>view==='pair'||view==='grow';
 const tour={elapsed:0,started:0,part:-1}, duration=20;
 const camera = new T.OrthographicCamera(-1,1,1,-1,.1,55);
 camera.position.z=22;
@@ -25,18 +27,40 @@ let renderer, atlas, optics;
 const saved = new Map();
 const renderSoon = () => { if (!raf) raf=requestAnimationFrame(frame); };
 
+function radius(n){return -.12+n*.019+Math.pow(n*.01,4)*1.58}
 function setReveal(amount) {
   reveal=clamp(Math.round(amount),0,100);
   slider.value=String(reveal);
   slider.style.setProperty('--at',reveal+'%');
   slider.setAttribute('aria-valuetext',reveal===0?'Surface':reveal===100?'Fully revealed':reveal+' percent revealed');
   optics.reveal.value=reveal/100;
-  optics.aperture.value= -.12+reveal*.019+Math.pow(reveal*.01,4)*1.58;
+  optics.aperture.value= radius(reveal);
   renderSoon();
 }
+function setGrowth(amount) {
+  growth=clamp(Math.round(amount),0,100);
+  $('age').value=String(growth);
+  $('age').style.setProperty('--at',growth+'%');
+  const step=growth<15?0:growth<44?1:growth<60?2:growth<90?3:4;
+  if (step!==chapter) {
+    chapter=step;
+    const lines=[
+      'Start under the baby canine. Slide forward to follow the permanent tooth into place.',
+      'The root of the baby tooth is gradually resorbed. Watch the space open above the new crown.',
+      'The baby tooth loosens and falls out. The new crown is still below the gumline.',
+      'The permanent canine emerges. Its root continues to develop below the gum.',
+      'The permanent canine now occupies the space. Slide back to trace the change in reverse.'
+    ];
+    text('Lower right canine  ·  R to 27','Room','to grow',lines[chapter],'Drag to move through time');
+    $('age').setAttribute('aria-valuetext',lines[chapter]);
+  }
+  target.grow(growth/100);
+  renderSoon();
+}
+function setPosition(amount) { if(view==='grow') setGrowth(amount); else setReveal(amount); }
 function resetPose(){
   pitch=0;yaw=0;zoom=1;
-  if (view==='pair') { pitch=.17; yaw=-.23; }
+  if (isSection()) { pitch=.16; yaw=-.235; }
   if (view==='focus') { pitch=tooth(choice).arch==='U'?-.22:.22; yaw=.44; }
   renderSoon();
 }
@@ -50,7 +74,11 @@ function text(kicker,a,b,description,hint){
   $('status').textContent=kicker+'. '+a+' '+b+'. '+description;
 }
 function updateCopy(){
-  if (view==='pair') {
+  if (view==='grow') {
+    chapter=-1;
+    setGrowth(growth);
+    canvas.setAttribute('aria-label','Canine replacement in five illustrative stages. Use the slider to follow tooth 27.');
+  } else if (view==='pair') {
     text('The hidden smile','Beneath','the Gumline',illustration,'Drag to reveal');
     canvas.setAttribute('aria-label','Five lower teeth. The window reveals permanent canine 27 below baby canine R.');
   } else if (view==='mouth') {
@@ -79,7 +107,7 @@ function show(mode,id=choice) {
   clearHover();
   view=mode;
   choice=id;
-  const key=mode==='mouth'?phase:mode;
+  const key=mode==='mouth'?phase:isSection()?'pair':mode;
   if (view==='focus' && saved.has(key) && saved.get(key).teeth[0].id!==id) {
     dispose(saved.get(key).group);
     saved.delete(key);
@@ -90,20 +118,25 @@ function show(mode,id=choice) {
     saved.set(key,subject);
   }
   target=saved.get(key);
+  if(isSection()){
+    target.grow(0);
+    optics.aperture.value=view==='grow'?1.12:radius(reveal);
+    optics.reveal.value=view==='grow'?.65:reveal/100;
+  }
   pivot.clear();
   pivot.add(target.group);
   target.group.position.copy(target.box.center).negate();
   body.dataset.view=view;
   body.dataset.tooth=view==='focus'?choice:'';
   $('teeth').value=id;
-  for (const [name,button,tools] of [['pair','pair','lens'],['mouth','whole','ages'],['focus','focus','spin']]) {
+  for (const [name,button,tools] of [['pair','pair','lens'],['grow','grow','timeline'],['mouth','whole','ages'],['focus','focus','spin']]) {
     $(button).setAttribute('aria-pressed',String(view===name));
     $(tools).hidden=view!==name;
   }
   for(const btn of $('ages').children) btn.setAttribute('aria-pressed',String(btn.dataset.phase===phase));
-  $('resetView').hidden=view==='pair';
-  canvas.tabIndex=view==='pair'?-1:0;
-  canvas.style.cursor=view==='pair'?'ew-resize':view==='mouth'?'default':'grab';
+  $('resetView').hidden=isSection();
+  canvas.tabIndex=isSection()?-1:0;
+  canvas.style.cursor=isSection()?'ew-resize':view==='mouth'?'default':'grab';
   updateCopy();
   resetPose();
   resize();
@@ -123,7 +156,7 @@ function fit(){
   const {x,y,z}=target.box.size;
   const phone=stageW<520;
   let scale;
-  if (view==='pair') scale=Math.min(stageW/(x*(phone?1.08:1.16)),stageH/(y*(phone?1.4:1.33)));
+  if (isSection()) scale=Math.min(stageW/(x*(phone?1.08:1.16)),stageH/(y*(phone?1.4:1.33)));
   if (view==='mouth') scale=Math.min(stageW/(x*1.08),stageH/(y*1.09));
   if (view==='focus') {
     const h=Math.hypot(y,z*.7);
@@ -132,7 +165,7 @@ function fit(){
   const cw=stageW/(2*scale*zoom),ch=stageH/(2*scale*zoom);
   Object.assign(camera,{left:-cw,right:cw,top:ch,bottom:-ch});
   camera.updateProjectionMatrix();
-  pivot.rotation.set(pitch,yaw,view==='pair'?-.04:0,'YXZ');
+  pivot.rotation.set(pitch,yaw,isSection()?-.04:0,'YXZ');
 }
 function point(t) {
   const p=t.crown.localToWorld(new T.Vector3(0,t.h*.52,t.d*.47)).project(camera);
@@ -155,10 +188,13 @@ function leader(index,id,t) {
   }
 }
 function labels(){
-  $('pins').hidden=view!=='pair';
-  if (view!=='pair') return;
-  leader(0,'baby',target.baby);
-  const open=reveal>=28;
+  $('pins').hidden=!isSection();
+  if (!isSection()) return;
+  const babyVisible=view==='pair'||growth<51;
+  $('baby').hidden=!babyVisible;
+  $('leaders').children[0].style.display=babyVisible?'':'none';
+  if(babyVisible) leader(0,'baby',target.baby);
+  const open=view==='grow'||reveal>=28;
   $('adult').hidden=!open;
   $('leaders').children[1].style.display=open?'':'none';
   if (open) leader(1,'adult',target.adult);
@@ -228,8 +264,12 @@ function rotate(x,y) {
   renderSoon();
 }
 function listen(){
-  $('home').onclick=()=>{phase='mixed';show('pair','19');setReveal(initial)};
+  $('home').onclick=()=>{growth=0;phase='mixed';show('pair','19');setReveal(initial)};
   $('pair').onclick=()=>show('pair');
+  $('grow').onclick=()=>show('grow');
+  $('age').oninput=()=>{cancelTour();setGrowth(+$('age').value)};
+  $('early').onclick=()=>setGrowth(0);
+  $('late').onclick=()=>setGrowth(100);
   $('whole').onclick=()=>show('mouth');
   $('focus').onclick=()=>show('focus');
   $('baby').onclick=()=>show('focus','R');
@@ -260,8 +300,8 @@ function listen(){
     if (e.button!==0||!e.isPrimary) return;
     cancelTour();clearHover();
     canvas.setPointerCapture(e.pointerId);
-    drag={x:e.clientX,y:e.clientY,pitch,yaw,reveal,id:e.pointerId,moved:false};
-    if(view!=='pair') canvas.style.cursor='grabbing';
+    drag={x:e.clientX,y:e.clientY,pitch,yaw,amount:view==='grow'?growth:reveal,id:e.pointerId,moved:false};
+    if(!isSection()) canvas.style.cursor='grabbing';
   });
   canvas.addEventListener('pointermove',e=>{
     if(!drag) return hover(e);
@@ -269,14 +309,14 @@ function listen(){
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     if(!drag.moved && Math.hypot(dx,dy)<5) return;
     drag.moved=true;
-    if(view==='pair') setReveal(drag.reveal+dx/stageW*142);
+    if(isSection()) setPosition(drag.amount+dx/stageW*142);
     else rotate(drag.yaw+dx*.009,drag.pitch+dy*.009);
   });
   canvas.addEventListener('pointerup',e=>{
     if(!drag||e.pointerId!==drag.id) return;
     const moved=drag.moved;
     drag=null;
-    if(view!=='pair') canvas.style.cursor=view==='mouth'?'default':'grab';
+    if(!isSection()) canvas.style.cursor=view==='mouth'?'default':'grab';
     if (moved||view==='focus') return;
     const id=pick(e.clientX,e.clientY);
     if (id) show('focus',id); else if (view==='pair') setReveal(reveal>64?0:100);
@@ -291,7 +331,7 @@ function listen(){
   document.addEventListener('keydown',e=>{
     if($('info').open||e.altKey||e.ctrlKey||e.metaKey) return;
     if(e.key==='Escape'){cancelTour();if(view==='focus')show(returnTo);else show('pair');return}
-    if(e.target.matches('select,input')||view==='pair') return;
+    if(e.target.matches('select,input')||isSection()) return;
     const d={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,-.15],ArrowDown:[0,.15]}[e.key];
     if(d){e.preventDefault();cancelTour();rotate(yaw+d[0],pitch+d[1])}
     if(view==='focus' && ['+','=','-'].includes(e.key)){cancelTour();zoom=clamp(zoom+(e.key==='-'?-.1:.1),.65,2.2);renderSoon()}
@@ -321,20 +361,23 @@ function toggleTour(){
 }
 // Time is absolute. No autoplay, no unbounded animation loop.
 function seek(t){
-  const part=t<7?0:t<11?1:t<15?2:t<19?3:4;
+  const part=t<5?0:t<11?1:t<15?2:t<19?3:4;
   if(tour.part!==part){
     tour.part=part;
     if(part===0||part===4) show('pair');
-    if(part===1) show('focus','27');
+    if(part===1) show('grow');
     if(part===2){phase='mixed';show('mouth')}
     if(part===3) show('focus','19');
   }
   const still=reduced();
   if(part===0){
-    setReveal(still?(t<2?0:75):94*smooth((t-.6)/4.3));
-    if(!still) yaw=-.32+.55*smooth(t/7);
+    setReveal(still?(t<2?0:75):70*smooth((t-.45)/3.75));
+    if(!still) yaw=-.38+.45*smooth(t/5);
   }
-  if(part===1&&!still) yaw=.44-2.1*smooth((t-7)/4);
+  if(part===1){
+    setGrowth(still?Math.min(100,Math.floor((t-5)/1.15)*24):100*smooth((t-5.2)/5.2));
+    if(!still) yaw=.07-.42*smooth((t-5)/6);
+  }
   if(part===2&&!still) yaw=-.22+.44*smooth((t-11)/4);
   if(part===3&&!still){
     pitch=.22+1.28*smooth((t-15)/2.6);

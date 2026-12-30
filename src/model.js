@@ -11,7 +11,7 @@ export const rows = {
   mixed: ['3 A B C 7 8 9 10 H I J 14', '30 T S R 26 25 24 23 M L K 19'],
   permanent: ['2 3 4 5 6 7 8 9 10 11 12 13 14 15', '31 30 29 28 27 26 25 24 23 22 21 20 19 18']
 };
-export const sequence = [...new Set([...Object.values(rows).flat().join(' ').split(' ')])];
+export const sequence = [...rows.primary,...rows.permanent].join(' ').split(' ');
 export const tooth = id => BY_ID[id];
 const V = T.Vector3;
 function makeTooth(id, optics, mode, developing = false) {
@@ -57,6 +57,16 @@ function makeArch(ids, mode, optics, frame) {
       base:mode==='pair' ? 2.96 : undefined});
   }
   const tissue = [gingivalArch(T,arch,ridge,frame)];
+  if (mode==='pair') {
+    // A second contour for the gum when the taller crown has emerged.
+    // The two ridges share a parametric grid, including the marginal scallop.
+    const a=toothDims(tooth('27'));
+    const grown=gingivalArch(T,arch,ridge.map(seat=>seat.s===teeth[2].s ?
+      {...seat,h:a.h,cej:a.cej[0],radius:a.d*a.neck[1]*.5,w:a.W}:seat),frame);
+    tissue[0].setAttribute('grown',grown.attributes.position);
+    tissue[0].setAttribute('grownNormal',grown.attributes.normal);
+    grown.dispose();
+  }
   if (arch==='U') tissue.push(palatalVault(T,ridge,frame));
   archContact(T,teeth,tissue);
   for (const g of tissue) {
@@ -94,7 +104,34 @@ export function pair(optics) {
   const adult = teeth.at(-1);
   adult.crown.material.uniforms.mainTooth.value=1;
   optics.center.value.x=baby.group.position.x;
-  return {group,teeth,baby,adult};
+  const bases = teeth.map(t=>t.group.position.clone());
+  const shedding = [baby.crown, ...baby.body.children.slice(1)];
+  for (const mesh of shedding) {
+    mesh.material.transparent=true;
+    mesh.renderOrder=2;
+  }
+  // Scrub both directions without accumulating changes to a mesh. The two
+  // crowns stay distinct. Only root length, position and the gum profile vary.
+  function grow(t) {
+    const ease = x=>T.MathUtils.smoothstep(x,0,1);
+    const shorten=ease(t/.48), depart=ease((t-.43)/.14), arrive=ease((t-.50)/.42);
+    const width=ease((t-.27)/.58);
+    optics.emergence.value=arrive;
+    optics.room.value=width;
+    for(const [i,tooth] of teeth.entries()) {
+      if (tooth===adult || tooth===baby) continue;
+      tooth.group.position.x=bases[i].x + (bases[i].x<bases[2].x ? -.07:.07)*width;
+    }
+    baby.group.position.y=depart*.16;
+    baby.group.rotation.z=-depart*.19;
+    baby.group.visible=depart<1;
+    for(const mesh of shedding) mesh.material.uniforms.visibility.value=1-depart;
+    baby.body.children[1].scale.y=1-.94*shorten;
+    adult.group.position.y=-1.41+.61*shorten+.8*arrive;
+    adult.group.position.z=bases.at(-1).z+.045*arrive;
+    adult.body.children[1].scale.y=1+1.14*shorten+1.51*ease((t-.52)/.48);
+  }
+  return {group,teeth,baby,adult,grow};
 }
 export function mouth(optics,phase) {
   const group=new T.Group(), teeth=[];

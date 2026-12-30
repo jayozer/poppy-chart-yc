@@ -1,6 +1,11 @@
 import * as T from '../vendor/three.module.min.js';
 const surfaceVertex = /* glsl */ `
 attribute vec2 proximity;
+#ifdef WINDOW
+attribute vec3 grown, grownNormal;
+uniform float emergence, room;
+uniform vec2 center;
+#endif
 #ifdef CROWN
 attribute vec4 anatomy;
 attribute vec3 relief;
@@ -10,10 +15,16 @@ varying vec4 vEnamel;
 varying vec3 vEye, vNormal, vLocal, vPigment;
 varying vec2 vProximity;
 void main() {
-  vec4 eye = modelViewMatrix * vec4(position, 1.0);
+  vec3 pos=position, n=normal;
+  #ifdef WINDOW
+    pos=mix(pos,grown,emergence);
+    pos.x+=.07*room*smoothstep(-.36,.36,pos.x-center.x)*2.-.07*room;
+    n=mix(n,grownNormal,emergence);
+  #endif
+  vec4 eye = modelViewMatrix * vec4(pos, 1.0);
   vEye = -eye.xyz;
-  vNormal = normalMatrix * normal;
-  vLocal = position;
+  vNormal = normalMatrix * n;
+  vLocal = pos;
   vProximity = proximity;
   vPigment = color;
   #ifdef CROWN
@@ -35,7 +46,7 @@ varying vec2 vProximity;
 
 uniform float scaleY, aperture, hover, mainTooth;
 uniform vec2 center;
-uniform float reveal;
+uniform float reveal, visibility, emergence;
 uniform vec4 surround;
 float sat(float f) { return clamp(f, 0.0, 1.0); }
 uniform mat3 normalMatrix;
@@ -219,15 +230,17 @@ void main() {
   rgb += vec3(.19,.176,.162)*seam*arcLight*(.52+.71*pattern)*closeUp;
   // Secondary enamel is lit from within the section.
   #ifdef DEVELOPING
+    vec3 original=rgb;
     float edgeLight = pow(1.-incidence,1.55);
     rgb *= mix(vec3(.36,.61,.67),vec3(1.02,.89,.65),mainTooth);
     rgb += (edgeLight*.84+.062)*mix(vec3(.19,.69,.91),vec3(1.,.62,.25),mainTooth);
     rgb += mainTooth*vec3(.116,.051,.012);
+    rgb=mix(rgb,original,mainTooth*emergence*.93);
   #else
     rgb += vec3(.056,.085,.13)*rim;
   #endif
   rgb += vec3(.68,.4,.13)*hover*(.1+1.3*rim);
-  gl_FragColor = vec4(rolloff(rgb),1.);
+  gl_FragColor = vec4(rolloff(rgb),visibility);
   #include <colorspace_fragment>
 }
 `;
@@ -297,9 +310,19 @@ void main() {
     // Silky low-frequency colour and sparse capillaries in the marginal tissue.
     float vessel = 1.-smoothstep(.001,.032,abs(volume(p*3.1+field*.32)-.42));
     rgb *= 1.-vec3(.035,.21,.22)*vessel*falloff;
+    // A mottled field in the section keeps the sockets in a shared volume.
+    // Cross two frequencies of ridged noise, anchored in the jaw, then taper
+    // the impression towards the rim and along the margin of the gum.
+    float fleck = abs(.48-volume(p*23.6+field*2.1));
+    float web = (1.-smoothstep(.015,.11,fleck)) * (.5+.5*blush);
+    float veins = abs(.53-volume(p*9.2+cells.x*.29));
+    float lace = (1.-smoothstep(.02,.095,veins))*(.5+.5*field);
+    float scatterField=(web*.45+lace*.65)*smoothstep(.74,1.45,-p.y);
+    rgb+=vec3(.028,.006,.004)*scatterField;
     rgb = mix(rgb,vec3(.052,.17,.19)*(.56+.55*tissue)+sideScatter*vec3(.18,.44,.48),blue*.96);
     rgb += vec3(.62,.91,.94)*(.44*border+.135*aureole);
-    opacity = mix(1.,.09+.06*tissue+.45*sideScatter,opened);
+    rgb+=opened*vec3(.1,.32,.39)*scatterField;
+    opacity = mix(1.,.08+.035*tissue+.41*sideScatter+.21*scatterField,opened);
     opacity = max(opacity,border*.8);
   #endif
   gl_FragColor = vec4(rolloff(rgb),opacity);
@@ -344,13 +367,13 @@ void main() {
   vec3 ray = bone*(lit*.87+.038+.39*fresnel+.07*neck);
   vec3 rgb=mix(lit,ray,cutaway);
   rgb+=vec3(.36,.32,.18)*hover*(.13+.65*fresnel);
-  gl_FragColor=vec4(rolloff(rgb),1.);
+  gl_FragColor=vec4(rolloff(rgb),visibility);
   #include <colorspace_fragment>
 }`;
 
 export function newOptics(map) {
   return {
-    aperture:{value:0}, center:{value:new T.Vector2(0,1.68)}, reveal:{value:0},
+    emergence:{value:0},room:{value:0},aperture:{value:0}, center:{value:new T.Vector2(0,1.68)}, reveal:{value:0},
     enamelAtlas:{value:map}, atlasReady:{value:map ? 1 : 0}
   };
 }
@@ -361,14 +384,14 @@ export function material(shared,height,type) {
     defines:tissue ? (type==='window'?{WINDOW:1}:{}) :
       (type==='successor'?{CROWN:1,DEVELOPING:1}:{CROWN:1}),
     vertexShader:surfaceVertex,fragmentShader:tissue?gingiva:enamel,
-    uniforms:{...shared,scaleY:{value:height},surround:{value:new T.Vector4()},
+    uniforms:{...shared,visibility:{value:1},scaleY:{value:height},surround:{value:new T.Vector4()},
       hover:{value:0},mainTooth:{value:0}}
   });
 }
 export function rootMaterial(shared,id,mode,developing) {
   return new T.ShaderMaterial({
     vertexShader:rootVertex,fragmentShader:rootFragment,
-    uniforms:{...shared,hero:{value:id==='27'||id==='R'?1:0},
+    uniforms:{...shared,visibility:{value:1},hero:{value:id==='27'||id==='R'?1:0},
       cutaway:{value:mode==='pair'?1:0},young:{value:developing?1:0},hover:{value:0}}
   });
 }
