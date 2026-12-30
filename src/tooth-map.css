@@ -10,7 +10,7 @@
 #map>svg:not(#leaders){width:0;height:0}
 #map :is(.glow,.mark,.mint,.gold){opacity:0;transition:opacity .18s}
 #map .shade{fill:#03131a;opacity:.55}
-#map .ridge{fill:#fffefa}
+#map .ridge{fill:#fffefa;opacity:.92}
 #map .soft{fill:#8a5c2a;opacity:.17}
 #map .lit{fill:#fff;opacity:.8}
 #map .groove{fill:#734a20;opacity:.8}

@@ -198,13 +198,13 @@ body[data-ready="error"] button{padding:0 20px;background:var(--paper);border-ra
 #back:hover{background:#dcfaf3}
 #back svg:not(#leaders){width:19px;height:19px}
 #spin .circle:hover{background:#ffffff18}
-#navigator{position:absolute;right:4%;top:51%;transform:translateY(-50%);width:clamp(166px,14.4vw,228px);text-align:center}
+#navigator{position:absolute;right:4%;top:51%;transform:translateY(-50%);width:clamp(186px,14.4vw,228px);text-align:center}
 #locator{position:relative}
 #mapId{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;font:normal 32px/1 var(--serif);color:#ffe0a7}
 #mapToggle{color:#d2e6e4;gap:8px;font-size:13px;min-height:38px;border-radius:20px;padding:0 12px}
 #mapToggle:hover{color:var(--mint);background:#fff1}
 #mapToggle svg:not(#leaders){width:14px;height:14px}
-#picker{text-align:center;width:min(94vw,470px,74svh);padding:25px 24px 18px}
+#picker{text-align:center;width:min(94vw,470px,max(326px,74svh));padding:25px 24px 18px}
 #picker h2{margin:0 0 15px;letter-spacing:-.03em;font-size:clamp(23px,5vw,32px)}
 #picker #mapId{font-size:clamp(38px,10vw,56px)}
 #picker #mapName{font-size:15px;line-height:1.35;max-width:none;min-height:2.7em;margin:14px auto 0;color:var(--mint);text-wrap:balance}
@@ -235,4 +235,10 @@ body[data-moving] #jawKeys{visibility:hidden}
   #navigator{width:66px;padding:3px}
   #mapToggle{font-size:9px}
   #kicker{letter-spacing:.06em}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  #picker{padding:8px 16px;width:min(90vw,321px);max-height:98svh}
+  #picker h2{font-size:20px;margin:0}
+  #picker form button{top:0;right:4px}
+  #picker #mapName{font-size:12px;margin:0;min-height:0}
 }

@@ -29,7 +29,8 @@ The trick was to keep two generations of teeth in the same space and let the vis
 1. [Anatomy](src/anatomy.js) gives each tooth its proportions and position along a curved arch. [Crown geometry](src/crown.js) builds cusps, grooves and ridges in a local coordinate system. A small texture adds the finest surface detail.
 2. [The gum](src/ridge.js) follows the contours of the crowns. The [shader](src/optics.js) opens a soft-edged window anchored to the canine, so the opening follows it as the camera moves.
 3. [Growth](src/model.js) changes the length of each root below the neck of the tooth. Two matching gum meshes let the tissue change shape as the new crown emerges. Each frame starts from the same reference geometry, so you can reverse the motion without accumulating distortion.
-4. [The tour](src/exhibit.js) drives the same controls a visitor uses. Add a time in seconds such as `?t=12` to open a particular moment. The [timing curve](src/timeline.js) gives the baby tooth 2.4 seconds to come free. The renderer rests when the scene is still.
+4. [Explore](src/lift.js) matches a full-root specimen to the position and rotation of the selected crown. As the camera approaches, the rest of the arch fades. Reversing this motion restores the same placement. The [miniature](src/tooth-map.js) uses the same order and tooth dimensions with simplified outlines and extra room for tapping.
+5. [The tour](src/exhibit.js) drives the same controls a visitor uses. Add a time in seconds such as `?t=12` to open a particular moment. The [timing curve](src/timeline.js) gives the baby tooth 2.4 seconds to come free. The renderer rests when the scene is still.
 
 This fictional example simplifies spacing, tissue, root length and timing. Only the canine changes during Growth. The close-up shows full roots for comparison. Third molars are omitted. The exhibit has no clinical or diagnostic purpose and contains no patient records or scans.
 
@@ -51,7 +52,7 @@ This static site uses native JavaScript modules, WebGL 2 and [Three.js r169](ven
 
 Serve this directory with a local static file server, for example `python3 -m http.server 8000 --bind 127.0.0.1`, then open `http://127.0.0.1:8000/`.
 
-For the geometry checks, use a current Node.js release and run `npm run check`. For the optional browser tests, install Playwright and its Chromium and WebKit browsers, then run `POPPY_EVIDENCE=artifacts npm test`. The tests serve the scene on loopback and write a JSON report and screenshots to the chosen directory.
+For the geometry checks, use a current Node.js release and run `npm run check`. For the optional browser tests, install Playwright and its Chromium and WebKit browsers, then run `POPPY_EVIDENCE=artifacts npm test`. The tests serve the scene on loopback and write a JSON report and screenshots to the chosen directory. Run `POPPY_EVIDENCE=artifacts node tests/picking.cjs` to verify the 3D and map targets in all three examples.
 
 ## Rendering the launch film
 

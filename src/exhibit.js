@@ -17,7 +17,7 @@ const cap = s=>s.at(0).toUpperCase()+s.slice(1);
 const direction = t => (t.arch==='U'?'Upper ':'Lower ')+(t.side===-1?'right':'left');
 const illustration = $('description').textContent;
 const initial = +slider.defaultValue;
-let view='pair', phase='mixed', choice='19', returnTo='pair';
+let view='pair', phase='mixed', choice='19', returnTo='pair', previousPhase;
 let reveal=initial, pitch=0, yaw=0, zoom=1;
 let target, stageW=0,stageH=0,raf=0,drag,highlight,playing=false;
 let growth=0, chapter=-1, rotating=null;
@@ -165,7 +165,13 @@ function show(mode,id=choice) {
   const compare=from==='focus'&&mode==='focus'&&$('crownView').ariaPressed==='true';
   if(opening) mouthPose={pitch,yaw,phase};
   else if(!closing) mouthPose=from==='focus'&&mode==='focus'?mouthPose:null;
-  if(from!=='focus'&&mode==='focus') returnTo=from;
+  if(from!=='focus'&&mode==='focus') {
+    returnTo=from;
+    previousPhase=phase;
+  }
+  // The permanent successor may be absent from the last mouth. A detour
+  // from Reveal or Growth should not silently change the user's chosen set.
+  if(from==='focus'&&returnTo!=='mouth'&&(mode==='pair'||mode==='grow')) phase=previousPhase;
   if(mode==='focus'&&!order(phase).includes(id)) phase=tooth(id).primary?'primary':'permanent';
   restoreKey=false;
   clearHover();
@@ -404,7 +410,7 @@ function rotate(x,y) {
   renderSoon();
 }
 function listen(){
-  $('home').onclick=()=>{growth=0;phase='mixed';show('pair','19');setReveal(initial)};
+  $('home').onclick=()=>{growth=0;show('pair','19');phase='mixed';setReveal(initial)};
   $('pair').onclick=()=>show('pair');
   $('grow').onclick=()=>show('grow');
   $('age').oninput=()=>{cancelTour();setGrowth(+$('age').value)};
@@ -502,10 +508,10 @@ function listen(){
       else show(view==='focus'?returnTo:'pair');
       return;
     }
-    if(e.target.matches('input')||isSection()) return;
+    if(e.target.matches('input')||isSection()||e.target.closest('#map')) return;
     const d={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,-.15],ArrowDown:[0,.15]}[e.key];
     if(d){e.preventDefault();cancelTour();rotate(yaw+d[0],pitch+d[1])}
-    if(view==='focus' && ['+','=','-'].includes(e.key)){cancelTour();zoom=clamp(zoom+(e.key==='-'?-.1:.1),.65,2.2);renderSoon()}
+    if(view==='focus' && ['+','=','-'].includes(e.key)){cancelTour();finishLift();zoom=clamp(zoom+(e.key==='-'?-.1:.1),.65,2.2);renderSoon()}
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)stopTour(false)});
   selector.compact.addEventListener('change',resize);

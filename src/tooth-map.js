@@ -76,8 +76,8 @@ function crown(t,w,d,turn) {
     +`<path d="${body}" fill="url(#map-ivory)"/>`
     +`<path class="mint" d="${body}" fill="url(#map-mint)"/><path class="gold" d="${body}" fill="url(#map-gold)"/>`
     +blob('dip',shape.cusps,-.6,1.12)+blob('dip',shape.pits,0,1)+blob('dome',shape.cusps,.35,.86)
-    +(shape.ridges ? carve('soft',shape.ridges,1.1,-.5)+carve('ridge',shape.ridges,.62) : '')
-    +carve('soft',shape.grooves,.95)+carve('lit',shape.grooves,.34,-.3)+carve('groove',shape.grooves,.34);
+    +(shape.ridges ? carve('soft',shape.ridges,1.1,-.5)+carve('ridge',shape.ridges,.5) : '')
+    +carve('soft',shape.grooves,.85)+carve('lit',shape.grooves,.27,-.27)+carve('groove',shape.grooves,.27);
 }
 
 const stops=(id,...s)=>`<radialGradient id="map-${id}">`+s.map(([at,color,alpha=1])=>
@@ -90,34 +90,32 @@ const paint='<svg aria-hidden="true"><defs>'
   +stops('dip',[0,'#80562a',.3],[.6,'#80562a',.14],[1,'#80562a',0])
   +stops('glow',[0,'#ffb648',.95],[.55,'#ffb648',.6],[1,'#ffb648',0])+'</defs></svg>';
 
+// Walk one arch from the viewer's left to right and give every tooth its place on the curve.
 function seats(ids) {
-  const {a,b}=arches[tooth(ids[0]).arch], track=[[0,b,0]];
+  const teeth=ids.map(id=>({...tooth(id),...toothDims(tooth(id))}));
+  const lower=teeth[0].arch==='L', {a,b}=arches[teeth[0].arch], track=[[0,b,0]];
   for (let i=1;i<=600;i++) {
     const f=i/1200*Math.PI, x=a*Math.sin(f)**(2/POWER), y=b*Math.cos(f)**(2/POWER), p=track[i-1];
     track.push([x,y,p[2]+Math.hypot(x-p[0],y-p[1])]);
   }
   // Even out the widths a little, so a lower incisor is still easy to hit.
-  const teeth=ids.map(id=>({...tooth(id),...toothDims(tooth(id))}));
-  const mean=teeth.reduce((s,t)=>s+t.W,0)/teeth.length, share=t=>t.W*.55+mean*.45;
-  const end=[-1,1].map(side=>teeth.filter(t=>t.side===side).reduce((s,t)=>s+share(t),0));
-  const run={'-1':0,1:0};
-  return teeth.sort((p,q)=>p.slot-q.slot).map(t=>{
-    const room=share(t)/end[t.side<0 ? 0 : 1]*track[600][2], s=run[t.side]+room/2;
-    run[t.side]+=room;
-    const [x,y]=track.find(p=>p[2]>=s), lower=t.arch==='L';
-    const lean=Math.atan2(x**(POWER-1)/a**POWER,y**(POWER-1)/b**POWER)*180/Math.PI;
-    // Line up the outer faces. Large teeth sit further in, as they do in the jaw.
-    const w=Math.min(room*.86,8.4+room*.3), d=w*(t.d/t.w)**.8, inset=(d-11)/2, a1=lean*Math.PI/180;
-    return {t,room,tight:Math.max(0,inset)*.45,w,d,x:50+t.side*(x-inset*Math.sin(a1)),y:MID+(lower ? 1 : -1)*(GAP+y-inset*Math.cos(a1)),
-      turn:n2(t.side*(lower ? 180-lean : lean))};
-  }).sort((p,q)=>ids.indexOf(p.t.id)-ids.indexOf(q.t.id));
+  const total=teeth.reduce((s,t)=>s+t.W,0), mean=total/teeth.length, half=track[600][2];
+  let start=-half;
+  return teeth.map(t=>{
+    const room=(t.W*.45+mean*.55)/total*2*half, s=Math.abs(start+room/2);
+    start+=room;
+    const [x,y]=track.find(p=>p[2]>=s), lean=Math.atan2(x**(POWER-1)/a**POWER,y**(POWER-1)/b**POWER);
+    // Line up the outer faces. Larger teeth sit further in, which brings their neighbours closer.
+    const w=Math.min(room*.86,8.4+room*.3), d=w*(t.d/t.w)**.8, inset=(d-11)/2;
+    const out=x-inset*Math.sin(lean), up=y-inset*Math.cos(lean), degrees=lean*180/Math.PI;
+    return {t,w,d,x:50+t.side*out,y:MID+(lower ? 1 : -1)*(GAP+up),turn:n2(t.side*(lower ? 180-degrees : degrees)),
+      wide:n2(room-.5-Math.max(0,inset)*.45),tall:n2(Math.max(15,d+4))};
+  });
 }
 
 export function drawMap(root,phase,choice) {
-  root.innerHTML=paint+rows[phase].flatMap(row=>seats(row.split(' '))).map(({t,room,tight,w,d,x,y,turn})=>{
-    const bw=n2(room-.5-tight), bh=n2(Math.max(15,d+4));
-    return `<button type="button" data-id="${t.id}" aria-pressed="${t.id===choice}" aria-label="${t.id}, ${t.name}"`
-      +` style="left:${pct(x)};top:${pct(y/HIGH*100)};width:${pct(bw)};height:${pct(bh/HIGH*100)};--turn:${turn}deg">`
-      +`<svg aria-hidden="true" viewBox="${-bw/2} ${-bh/2} ${bw} ${bh}">${crown(t,w,d,turn)}</svg></button>`;
-  }).join('');
+  root.innerHTML=paint+rows[phase].flatMap(row=>seats(row.split(' '))).map(({t,w,d,x,y,turn,wide,tall})=>
+    `<button type="button" data-id="${t.id}" aria-pressed="${t.id===choice}" aria-label="${t.id}, ${t.name}"`
+      +` style="left:${pct(x)};top:${pct(y/HIGH*100)};width:${pct(wide)};height:${pct(tall/HIGH*100)};--turn:${turn}deg">`
+      +`<svg aria-hidden="true" viewBox="${-wide/2} ${-tall/2} ${wide} ${tall}">${crown(t,w,d,turn)}</svg></button>`).join('');
 }
