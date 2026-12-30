@@ -1,0 +1,9 @@
+{
+  "name": "beneath-the-gumline",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/smoke.cjs",
+    "check": "node tests/model.mjs"
+  }
+}
